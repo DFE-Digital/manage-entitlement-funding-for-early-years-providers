@@ -1,3 +1,5 @@
+using System.Data;
+using System.Data.Common;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -5,14 +7,12 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Dapper;
 using Dfe.ManageEntitlementFunding.Api.Data;
 using Dfe.ManageEntitlementFunding.Contracts.Children;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using System.Data;
-using System.Data.Common;
-using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -156,7 +156,7 @@ public sealed class ApiIntegrationTests
     {
         var children = await client.GetFromJsonAsync<List<ChildResponse>>("/api/children");
 
-        return children!.Select(c => c.Name).ToArray();
+        return [.. children!.Select(c => c.Name)];
     }
 
     // Each connection is opened per call by the app, so an in-memory database must be shared by name.
