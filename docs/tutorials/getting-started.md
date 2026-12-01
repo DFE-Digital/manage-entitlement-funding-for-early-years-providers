@@ -37,6 +37,16 @@ SQL data lives in the SQL Server container's writable layer; no database volume 
 It survives stop/start but is lost when that container is removed or recreated. Rebuilding
 only the development container does not necessarily recreate the SQL Server container.
 
+Apply database migrations with DbUp before starting the API (re-run whenever you add a script):
+
+```sh
+dotnet run --project src/Dfe.ManageEntitlementFunding.Database
+```
+
+Migrations are numbered `.sql` files in `src/Dfe.ManageEntitlementFunding.Database/Scripts`.
+DbUp runs each new script once, in name order, and records it in `dbo.SchemaVersions`.
+Never edit a script that has been released; add a new one instead.
+
 Start the API and web app in separate terminals from the repository root:
 
 ```shell

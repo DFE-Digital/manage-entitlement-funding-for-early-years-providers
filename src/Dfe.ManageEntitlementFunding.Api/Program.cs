@@ -3,7 +3,6 @@ using System.Text;
 using Dfe.ManageEntitlementFunding.Api.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -58,11 +57,11 @@ builder.Services.SetUpApplication();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddDbContext<FundingDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Funding")
-        ?? throw new InvalidOperationException("ConnectionStrings:Funding must be configured.")));
+var connectionString = builder.Configuration.GetConnectionString("Funding")
+    ?? throw new InvalidOperationException("ConnectionStrings:Funding must be configured.");
+builder.Services.AddSingleton<IDbConnectionFactory>(new SqlServerConnectionFactory(connectionString));
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<FundingDbContext>("database", tags: ["ready"]);
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
 var app = builder.Build();
 
