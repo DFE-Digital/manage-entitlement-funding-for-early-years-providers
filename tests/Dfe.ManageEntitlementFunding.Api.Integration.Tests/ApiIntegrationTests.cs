@@ -24,6 +24,8 @@ namespace Dfe.ManageEntitlementFunding.Api.Integration.Tests;
 public sealed class ApiIntegrationTests
 {
     private const string SigningKey = "integration-test-signing-key-with-at-least-32-bytes";
+    private static readonly string[] _expectedDevUserChildren = ["Ada", "Seeded Child"];
+    private static readonly string[] _expectedOtherUserChildren = ["Grace"];
 
     [TestMethod]
     public async Task GetHealth_ReturnsSuccessAndHealthyStatus()
@@ -130,8 +132,8 @@ public sealed class ApiIntegrationTests
         Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
         Assert.AreEqual(HttpStatusCode.Created, otherCreated.StatusCode);
 
-        CollectionAssert.AreEqual(new[] { "Ada", "Seeded Child" }, await ListNamesAsync(devUser));
-        CollectionAssert.AreEqual(new[] { "Grace" }, await ListNamesAsync(otherUser));
+        CollectionAssert.AreEqual(_expectedDevUserChildren, await ListNamesAsync(devUser));
+        CollectionAssert.AreEqual(_expectedOtherUserChildren, await ListNamesAsync(otherUser));
     }
 
     private static HttpClient CreateClientFor(WebApplicationFactory<Program> factory, string userId)
