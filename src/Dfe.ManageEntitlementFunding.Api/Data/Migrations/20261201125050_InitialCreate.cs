@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -26,8 +26,8 @@ namespace Dfe.ManageEntitlementFunding.Api.Data.Migrations
 
             migrationBuilder.InsertData(
                 table: "Children",
-                columns: new[] { "Id", "CreatedByUserId", "Name" },
-                values: new object[] { new Guid("5b0f6d0e-6a0b-4c58-9d0a-3b8c1f1d2a01"), "user-123-test", "Seeded Child" });
+                columns: ["Id", "CreatedByUserId", "Name"],
+                values: [new Guid("5b0f6d0e-6a0b-4c58-9d0a-3b8c1f1d2a01"), "user-123-test", "Seeded Child"]);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Children_CreatedByUserId",

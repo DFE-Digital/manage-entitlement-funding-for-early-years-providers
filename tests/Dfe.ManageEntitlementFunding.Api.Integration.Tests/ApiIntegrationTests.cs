@@ -150,7 +150,7 @@ public sealed class ApiIntegrationTests
     {
         var children = await client.GetFromJsonAsync<List<ChildResponse>>("/api/children");
 
-        return children!.Select(c => c.Name).ToArray();
+        return [.. children!.Select(c => c.Name)];
     }
 
     private static WebApplicationFactory<Program> CreateFactory(
