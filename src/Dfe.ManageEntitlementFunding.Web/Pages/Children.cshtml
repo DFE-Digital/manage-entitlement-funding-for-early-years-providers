@@ -1,0 +1,21 @@
+@page
+@model Dfe.ManageEntitlementFunding.Web.Pages.ChildrenModel
+@{
+    ViewData["Title"] = "Children";
+}
+
+<h1>Children</h1>
+
+<ul>
+    @foreach (var child in Model.Children)
+    {
+        <li>@child.Name</li>
+    }
+</ul>
+
+<form method="post">
+    <label for="Name">Name</label>
+    <input id="Name" asp-for="Name" />
+    <span asp-validation-for="Name"></span>
+    <button type="submit">Add child</button>
+</form>
