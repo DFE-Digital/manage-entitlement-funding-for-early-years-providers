@@ -54,6 +54,12 @@ run project="Web":
 test configuration="Debug" *args:
     dotnet test Dfe.ManageEntitlementFunding.slnx --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
 
+test-unit configuration="Debug" *args:
+    dotnet test tests/Dfe.ManageEntitlementFunding.Tests.Unit/Dfe.ManageEntitlementFunding.Tests.Unit.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
+
+test-integration configuration="Debug" *args:
+    dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
+
 check: (build "Release") (test "Release" "--no-build" "--no-restore")
 
 [windows]
