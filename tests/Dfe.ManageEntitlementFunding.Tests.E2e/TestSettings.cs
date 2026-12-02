@@ -12,5 +12,4 @@ internal sealed class TestSettings
     public bool Headless { get; set; } = true;
     public int SlowMo { get; set; }
     public string UserAgent { get; set; } = "playwright-e2e";
-    public bool FlagSkipLocationEnabled { get; set; } = true;
 }

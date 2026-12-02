@@ -1,7 +1,6 @@
 using Microsoft.Playwright;
 using Reqnroll;
 using Reqnroll.BoDi;
-using Xunit;
 
 namespace Dfe.ManageEntitlementFunding.Tests.E2e.Hooks;
 
@@ -12,19 +11,7 @@ internal sealed class ScenarioSetupHooks(
     FeatureContext featureContext,
     ScenarioContext scenarioContext)
 {
-    [BeforeScenario(Order = 2)]
-    public void CheckLocationPage()
-    {
-        var settings = objectContainer.Resolve<TestSettings>();
-        var isLocationPage = scenarioContext.ScenarioInfo.Tags.Contains("RequiresLocationPage")
-            || featureContext.FeatureInfo.Tags.Contains("RequiresLocationPage");
-        if (settings.FlagSkipLocationEnabled && isLocationPage)
-        {
-            Assert.Skip("Location page is bypassed when FlagSkipLocation is enabled.");
-        }
-    }
-
-    [BeforeScenario(Order = 1)]
+    [BeforeScenario]
     public async Task BeforeScenario()
     {
         var settings = objectContainer.Resolve<TestSettings>();

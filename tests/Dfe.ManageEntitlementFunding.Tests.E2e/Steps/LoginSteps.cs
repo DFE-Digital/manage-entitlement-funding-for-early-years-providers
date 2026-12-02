@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Dfe.ManageEntitlementFunding.Tests.E2e.Steps;
 
 [Binding]
-internal sealed class LoginSteps(IPage page, TestSettings settings)
+internal sealed class LoginSteps(IPage page)
 {
     [When("I enter the developer log in details")]
     public async Task WhenIEnterTheDeveloperLogInDetails()

@@ -5,7 +5,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Dfe.ManageEntitlementFunding.Tests.E2e.Steps;
 
 [Binding]
-internal sealed class FormSteps(IPage page, TestSettings settings)
+internal sealed class FormSteps(IPage page)
 {
     [Given("I am on the provider portal homepage")]
     public async Task GivenIAmOnTheProviderPortalHomepage()
