@@ -5,9 +5,13 @@ runs:
   using: composite
 
   steps:
-    - name: Test
+    - name: Run Unit Tests
       shell: bash
-      run: just test Release --no-build --no-restore
+      run: just test-unit Release --no-build --no-restore
+
+    - name: Run Integration Tests
+      shell: bash
+      run: just test-integration Release --no-build --no-restore
 
     - name: Inspect coverage
       shell: bash
