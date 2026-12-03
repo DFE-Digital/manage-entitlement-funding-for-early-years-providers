@@ -1,4 +1,4 @@
-using Dfe.ManageEntitlementFunding.Domain.Children;
+using Dfe.ManageEntitlementFunding.Api.Children;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dfe.ManageEntitlementFunding.Api.Data;

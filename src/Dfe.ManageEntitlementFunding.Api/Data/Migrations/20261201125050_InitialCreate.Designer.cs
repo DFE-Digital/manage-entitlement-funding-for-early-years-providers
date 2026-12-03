@@ -25,7 +25,7 @@ namespace Dfe.ManageEntitlementFunding.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Dfe.ManageEntitlementFunding.Domain.Children.Child", b =>
+            modelBuilder.Entity("Dfe.ManageEntitlementFunding.Api.Children.Child", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

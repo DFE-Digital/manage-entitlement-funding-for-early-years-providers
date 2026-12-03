@@ -158,6 +158,7 @@ jobs:
           SQL_SERVER=$(terraform -chdir="$TF_DIR" output -raw sql_server_name)
           CONNECTION_STRING=$(terraform -chdir="$TF_DIR" output -raw sql_connection_string)
           echo "::add-mask::$CONNECTION_STRING"
+          export ConnectionStrings__Funding="$CONNECTION_STRING"
 
           dotnet tool restore
           dotnet restore src/Dfe.ManageEntitlementFunding.Api

@@ -1,4 +1,4 @@
-namespace Dfe.ManageEntitlementFunding.Domain.Children;
+namespace Dfe.ManageEntitlementFunding.Api.Children;
 
 // Spike entity used to prove out EF Core migrations and migration bundles.
 public class Child

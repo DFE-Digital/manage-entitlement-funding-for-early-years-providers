@@ -16,7 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Dfe.ManageEntitlementFunding.Application\Dfe.ManageEntitlementFunding.Application.csproj" />
     <ProjectReference Include="..\Dfe.ManageEntitlementFunding.Contracts\Dfe.ManageEntitlementFunding.Contracts.csproj" />
   </ItemGroup>
 

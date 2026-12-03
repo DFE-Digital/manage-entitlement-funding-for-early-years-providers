@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,6 +27,29 @@ public sealed class ApiIntegrationTests
     private const string SigningKey = "integration-test-signing-key-with-at-least-32-bytes";
     private static readonly string[] _expectedDevUserChildren = ["Ada", "Seeded Child"];
     private static readonly string[] _expectedOtherUserChildren = ["Grace"];
+
+    [TestMethod]
+    public void DatabaseMigrations_GenerateInitialSchemaFromApiAssembly()
+    {
+        using var baseFactory = new WebApplicationFactory<Program>();
+        using var factory = baseFactory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["DevelopmentJwt:SigningKey"] = null,
+                    ["ConnectionStrings:Funding"] = "Server=localhost;Database=Funding;Integrated Security=true;TrustServerCertificate=true"
+                }));
+        });
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FundingDbContext>();
+
+        var script = db.GetService<IMigrator>().GenerateScript();
+
+        StringAssert.Contains(script, "CREATE TABLE [Children]");
+        StringAssert.Contains(script, "Seeded Child");
+    }
 
     [TestMethod]
     public async Task GetHealth_ReturnsSuccessAndHealthyStatus()

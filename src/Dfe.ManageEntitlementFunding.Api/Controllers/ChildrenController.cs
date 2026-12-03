@@ -1,5 +1,5 @@
 using Dfe.ManageEntitlementFunding.Api.Authentication;
-using Dfe.ManageEntitlementFunding.Application.Children;
+using Dfe.ManageEntitlementFunding.Api.Children;
 using Dfe.ManageEntitlementFunding.Contracts.Children;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

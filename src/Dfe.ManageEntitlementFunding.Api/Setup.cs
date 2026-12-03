@@ -1,7 +1,6 @@
-using Dfe.ManageEntitlementFunding.Api.Data;
-using Dfe.ManageEntitlementFunding.Application.Children;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetMyProviders;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetProvider;
+using Dfe.ManageEntitlementFunding.Api.Children;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetMyProviders;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetProvider;
 
 internal static class Setup
 {
@@ -10,7 +9,6 @@ internal static class Setup
         services.AddScoped<IGetMyProvidersQueryHandler, GetMyProvidersQueryHandler>();
         services.AddScoped<IGetProviderQueryHandler, GetProviderQueryHandler>();
 
-        services.AddScoped<IChildStore, EfChildStore>();
         services.AddScoped<IGetChildrenQueryHandler, GetChildrenQueryHandler>();
         services.AddScoped<ICreateChildCommandHandler, CreateChildCommandHandler>();
 

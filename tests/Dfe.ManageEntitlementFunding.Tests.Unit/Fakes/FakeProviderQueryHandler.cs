@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
-using Dfe.ManageEntitlementFunding.Application.Providers;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetMyProviders;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetProvider;
+using Dfe.ManageEntitlementFunding.Api.Providers;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetMyProviders;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetProvider;
 
 namespace Dfe.ManageEntitlementFunding.Tests.Unit.Fakes
 {
