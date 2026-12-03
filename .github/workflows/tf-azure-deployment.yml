@@ -147,6 +147,31 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Apply database migrations (EF Core bundle)
+        if: ${{ inputs.operation == 'deploy' }}
+        working-directory: .
+        env:
+          TF_DIR: infrastructure/terraform
+          WORKER_IP: ${{ steps.runner-ip.outputs.address }}
+        run: |
+          RG_NAME=$(terraform -chdir="$TF_DIR" output -raw resource_group_name)
+          SQL_SERVER=$(terraform -chdir="$TF_DIR" output -raw sql_server_name)
+          CONNECTION_STRING=$(terraform -chdir="$TF_DIR" output -raw sql_connection_string)
+          echo "::add-mask::$CONNECTION_STRING"
+          export ConnectionStrings__Funding="$CONNECTION_STRING"
+
+          dotnet tool restore
+          dotnet restore src/Dfe.ManageEntitlementFunding.Api
+          dotnet ef migrations bundle \
+            --project src/Dfe.ManageEntitlementFunding.Api \
+            --self-contained -r linux-x64 --output publish/efbundle --force
+
+          az sql server firewall-rule create --resource-group "$RG_NAME" --server "$SQL_SERVER" \
+            --name "github-runner-migrations" --start-ip-address "$WORKER_IP" --end-ip-address "$WORKER_IP"
+          trap 'az sql server firewall-rule delete --resource-group "$RG_NAME" --server "$SQL_SERVER" --name github-runner-migrations' EXIT
+
+          ./publish/efbundle --connection "$CONNECTION_STRING"
+
       - name: Publish and deploy apps
         if: ${{ inputs.operation == 'deploy' }}
         working-directory: .

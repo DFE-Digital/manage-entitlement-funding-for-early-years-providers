@@ -653,7 +653,6 @@
       "dfe.manageentitlementfunding.api": {
         "type": "Project",
         "dependencies": {
-          "Dfe.ManageEntitlementFunding.Application": "[1.0.0, )",
           "Dfe.ManageEntitlementFunding.Contracts": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
@@ -661,16 +660,7 @@
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.15, )"
         }
       },
-      "dfe.manageentitlementfunding.application": {
-        "type": "Project",
-        "dependencies": {
-          "Dfe.ManageEntitlementFunding.Domain": "[1.0.0, )"
-        }
-      },
       "dfe.manageentitlementfunding.contracts": {
-        "type": "Project"
-      },
-      "dfe.manageentitlementfunding.domain": {
         "type": "Project"
       },
       "dfe.manageentitlementfunding.web": {

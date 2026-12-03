@@ -1,5 +1,5 @@
-using Dfe.ManageEntitlementFunding.Application.Providers.GetMyProviders;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetProvider;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetMyProviders;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetProvider;
 using Dfe.ManageEntitlementFunding.Tests.Unit.Authentication;
 using Dfe.ManageEntitlementFunding.Tests.Unit.Fakes;
 using Microsoft.AspNetCore.Authentication;

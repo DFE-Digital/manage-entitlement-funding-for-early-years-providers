@@ -27,6 +27,10 @@ builder.Services.AddHttpClient<ProviderApiClient>(client =>
 })
 .AddHttpMessageHandler<AuthHandler>();
 
+builder.Services.AddHttpClient<ChildApiClient>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"] ?? "https://localhost:7168"))
+    .AddHttpMessageHandler<AuthHandler>();
+
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [];
 
 builder.Services.AddCors(options =>

@@ -1,4 +1,4 @@
-namespace Dfe.ManageEntitlementFunding.Application.Providers;
+namespace Dfe.ManageEntitlementFunding.Api.Providers;
 
 public record ProviderDetails(
   Guid ProviderId,
