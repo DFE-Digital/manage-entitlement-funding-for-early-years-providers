@@ -160,6 +160,7 @@ jobs:
           echo "::add-mask::$CONNECTION_STRING"
 
           dotnet tool restore
+          dotnet restore src/Dfe.ManageEntitlementFunding.Api
           dotnet ef migrations bundle \
             --project src/Dfe.ManageEntitlementFunding.Api \
             --self-contained -r linux-x64 --output publish/efbundle --force
