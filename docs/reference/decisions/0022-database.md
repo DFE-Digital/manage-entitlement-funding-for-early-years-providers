@@ -1,5 +1,5 @@
 ---
-title: "ADR-0021: Use Azure SQL Database for relational persistence"
+title: "ADR-0022: Use Azure SQL Database for relational persistence"
 ---
 
 ## Status
@@ -32,6 +32,7 @@ claim that either is technically superior.
 * **Maintainability:** Prefer a familiar approach without introducing complexity
   that current requirements do not justify, in line with
   [ADR-0013: Adopt architectural principles from Alpha](0013-alpha-principles.md).
+* **Financial Operations:** Prefer the cheapest option that meets the requirements
 
 ## Considered options
 
@@ -47,6 +48,17 @@ claim that either is technically superior.
   consistency and query-design work without a demonstrated benefit. This is a
   workload-fit decision, not a claim that document databases lack transactions
   or consistency guarantees.
+
+## Not Considered
+
+Only managed options (platform-as-a-service or PAAS) have been considered.
+Infrastructure-as-a-service (running MSSQL on a VM) are considered out of scope,
+because without strategic direction to run multiple services from a single instance,
+it's likely to add cost both in terms of provisioning and ongoing maintenance.
+
+Serverless MSSQL is out of scope as we have not yet fully determined expected load
+distribution. However it's certainly something that could be considered at a later
+stage.
 
 ## Decision outcome
 

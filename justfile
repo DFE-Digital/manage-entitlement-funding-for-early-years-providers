@@ -29,23 +29,36 @@ build-docs:
     npm --prefix docs ci --ignore-scripts
     npm --prefix docs run build
 
-lint-markdown:
+_docs-deps:
     npm --prefix docs ci --ignore-scripts
+
+lint-markdown: _docs-deps
     npm --prefix docs run lint:md
 
-lint-yaml:
-    npm --prefix docs ci --ignore-scripts
+lint-yaml: _docs-deps
     npm --prefix docs run lint:yaml
 
-lint-yaml-fix:
-    npm --prefix docs ci --ignore-scripts
+lint: _docs-deps
+    npm --prefix docs run lint:md
+    npm --prefix docs run lint:yaml
+    dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes
+
+lint-fix: _docs-deps
+    npm --prefix docs run lint:md:fix
     npm --prefix docs run lint:yaml:fix
+    dotnet format Dfe.ManageEntitlementFunding.slnx
 
 run project="Web":
     dotnet {{ if project == "Web" { "watch" } else { "run" } }} --project "src/Dfe.ManageEntitlementFunding.{{project}}" {{ if project == "Web" { "run" } else { "" } }} --launch-profile https
 
 test configuration="Debug" *args:
     dotnet test Dfe.ManageEntitlementFunding.slnx --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
+
+test-unit configuration="Debug" *args:
+    dotnet test tests/Dfe.ManageEntitlementFunding.Tests.Unit/Dfe.ManageEntitlementFunding.Tests.Unit.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
+
+test-integration configuration="Debug" *args:
+    dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
 
 check: (build "Release") (test "Release" "--no-build" "--no-restore")
 
