@@ -74,11 +74,6 @@ required. There is no client-IP rule for direct developer access. Private networ
 managed identity and a least-privilege application database user remain future deployment
 design work before using real data.
 
-The API uses EF Core's SQL Server provider. Entities, CQRS handlers, `FundingDbContext`
-and migrations live in the API project. Handlers use the context directly, without a
-store abstraction. Shared request and response types remain in the Contracts project.
-Startup does not create or migrate database schema.
-
 Before deploying the apps, the workflow builds and runs an EF Core migration bundle.
 It reads the connection string from Terraform and exports `ConnectionStrings__Funding`
 so EF can construct the context while building the bundle, then passes the same value
