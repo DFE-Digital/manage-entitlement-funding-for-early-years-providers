@@ -168,7 +168,7 @@ jobs:
 
           az sql server firewall-rule create --resource-group "$RG_NAME" --server "$SQL_SERVER" \
             --name "github-runner-migrations" --start-ip-address "$WORKER_IP" --end-ip-address "$WORKER_IP"
-          trap 'az sql server firewall-rule delete --resource-group "$RG_NAME" --server "$SQL_SERVER" --name github-runner-migrations --yes' EXIT
+          trap 'az sql server firewall-rule delete --resource-group "$RG_NAME" --server "$SQL_SERVER" --name github-runner-migrations' EXIT
 
           ./publish/efbundle --connection "$CONNECTION_STRING"
 
