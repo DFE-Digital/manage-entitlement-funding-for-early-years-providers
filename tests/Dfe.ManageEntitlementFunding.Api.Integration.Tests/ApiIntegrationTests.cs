@@ -6,12 +6,14 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Dfe.ManageEntitlementFunding.Api.Data;
+using Dfe.ManageEntitlementFunding.Contracts.Children;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,6 +25,31 @@ namespace Dfe.ManageEntitlementFunding.Api.Integration.Tests;
 public sealed class ApiIntegrationTests
 {
     private const string SigningKey = "integration-test-signing-key-with-at-least-32-bytes";
+    private static readonly string[] _expectedDevUserChildren = ["Ada", "Seeded Child"];
+    private static readonly string[] _expectedOtherUserChildren = ["Grace"];
+
+    [TestMethod]
+    public void DatabaseMigrations_GenerateInitialSchemaFromApiAssembly()
+    {
+        using var baseFactory = new WebApplicationFactory<Program>();
+        using var factory = baseFactory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["DevelopmentJwt:SigningKey"] = null,
+                    ["ConnectionStrings:Funding"] = "Server=localhost;Database=Funding;Integrated Security=true;TrustServerCertificate=true"
+                }));
+        });
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FundingDbContext>();
+
+        var script = db.GetService<IMigrator>().GenerateScript();
+
+        StringAssert.Contains(script, "CREATE TABLE [Children]");
+        StringAssert.Contains(script, "Seeded Child");
+    }
 
     [TestMethod]
     public async Task GetHealth_ReturnsSuccessAndHealthyStatus()
@@ -94,6 +121,64 @@ public sealed class ApiIntegrationTests
         Assert.IsEmpty(providers);
     }
 
+    [TestMethod]
+    public async Task Children_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var factory = CreateFactory(baseFactory);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/children");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Children_CreateThenList_ReturnsOnlyCurrentUsersChildren()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var baseFactory = new WebApplicationFactory<Program>();
+        await using var factory = CreateFactory(baseFactory, connection);
+
+        // Sqlite cannot run the SQL Server migrations, so the schema (and HasData seed) is created from the model.
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FundingDbContext>().Database.EnsureCreatedAsync();
+        }
+
+        using var devUser = CreateClientFor(factory, "user-123-test");
+        using var otherUser = CreateClientFor(factory, "someone-else");
+
+        using var created = await devUser.PostAsJsonAsync("/api/children", new CreateChildRequest("Ada"));
+        using var otherCreated = await otherUser.PostAsJsonAsync("/api/children", new CreateChildRequest("Grace"));
+
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Created, otherCreated.StatusCode);
+
+        CollectionAssert.AreEqual(_expectedDevUserChildren, await ListNamesAsync(devUser));
+        CollectionAssert.AreEqual(_expectedOtherUserChildren, await ListNamesAsync(otherUser));
+    }
+
+    private static HttpClient CreateClientFor(WebApplicationFactory<Program> factory, string userId)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateAccessToken(userId));
+
+        return client;
+    }
+
+    private static async Task<string[]> ListNamesAsync(HttpClient client)
+    {
+        var children = await client.GetFromJsonAsync<List<ChildResponse>>("/api/children");
+
+        return [.. children!.Select(c => c.Name)];
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
         WebApplicationFactory<Program> baseFactory, SqliteConnection? connection = null) =>
         baseFactory.WithWebHostBuilder(builder =>
@@ -122,12 +207,12 @@ public sealed class ApiIntegrationTests
             });
         });
 
-    private static string CreateAccessToken()
+    private static string CreateAccessToken(string userId = "integration-test-user")
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(
-            claims: [new Claim("sub", "integration-test-user")],
+            claims: [new Claim("sub", userId)],
             expires: DateTime.UtcNow.AddMinutes(5),
             signingCredentials: credentials);
 

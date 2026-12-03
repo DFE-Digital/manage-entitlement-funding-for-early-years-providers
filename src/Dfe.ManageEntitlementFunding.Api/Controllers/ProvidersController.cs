@@ -1,6 +1,6 @@
 using Dfe.ManageEntitlementFunding.Api.Authentication;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetMyProviders;
-using Dfe.ManageEntitlementFunding.Application.Providers.GetProvider;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetMyProviders;
+using Dfe.ManageEntitlementFunding.Api.Providers.GetProvider;
 using Dfe.ManageEntitlementFunding.Contracts.Providers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

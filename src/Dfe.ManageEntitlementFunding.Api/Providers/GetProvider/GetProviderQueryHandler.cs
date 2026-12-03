@@ -1,4 +1,4 @@
-namespace Dfe.ManageEntitlementFunding.Application.Providers.GetProvider;
+namespace Dfe.ManageEntitlementFunding.Api.Providers.GetProvider;
 
 public class GetProviderQueryHandler : IGetProviderQueryHandler
 {
