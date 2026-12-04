@@ -25,15 +25,16 @@ pulling changes that add migrations, or outside the dev container.
 Apply all pending migrations to the `Funding` database:
 
 ```shell
-just migrate
+just migrations update
 ```
 
-This restores the EF tool and runs `dotnet ef database update --project src/Dfe.ManageEntitlementFunding.Api`.
+This restores the EF tool and runs `dotnet ef database update` on the API project.
+Run `just migrations` to list all the migration commands.
 
 Check which migrations are applied or pending:
 
 ```shell
-dotnet ef migrations list --project src/Dfe.ManageEntitlementFunding.Api
+just migrations list
 ```
 
 Applied migrations are recorded in the `__EFMigrationsHistory` table, which you can inspect with:
@@ -52,11 +53,11 @@ error; [reset the database](#reset-and-start-over) in that case.
 2. Generate the migration, giving it a descriptive name:
 
    ```shell
-   dotnet ef migrations add <MigrationName> --project src/Dfe.ManageEntitlementFunding.Api --output-dir Data/Migrations
+   just migrations add <MigrationName>
    ```
 
 3. Review the generated `.cs`, `.Designer.cs` and updated `FundingDbContextModelSnapshot.cs`
-   files, then apply it with `just migrate`.
+   files, then apply it with `just migrations update`.
 4. Commit all of the generated files together with the model change.
 
 Never edit or rename a migration that has been merged or applied elsewhere; add a new one.
@@ -76,10 +77,10 @@ If it has been applied locally, revert it first with `dotnet ef database update 
 This deletes all data in the database. Use it only on your local development database.
 
 ```shell
-just migrate-recreate
+just migrations recreate
 ```
 
 This runs `dotnet ef database drop --force` followed by `dotnet ef database update`, which
 recreates the database and applies every migration, including seed data. In the dev container,
 recreating the SQL Server container also wipes the database; the `Funding` database is then
-recreated empty on start, so run `just migrate` again.
+recreated empty on start, so run `just migrations update` again.

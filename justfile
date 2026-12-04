@@ -2,6 +2,8 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 export ELEVENTY_ENV := "production"
 
+mod migrations
+
 restore:
     dotnet restore Dfe.ManageEntitlementFunding.slnx
 
@@ -50,19 +52,6 @@ lint-fix: _docs-deps
 
 run project="Web":
     dotnet {{ if project == "Web" { "watch" } else { "run" } }} --project "src/Dfe.ManageEntitlementFunding.{{project}}" {{ if project == "Web" { "run" } else { "" } }} --launch-profile https
-
-# Apply all pending EF Core migrations to the Funding database.
-migrate: restore-tools
-    dotnet ef database update --project src/Dfe.ManageEntitlementFunding.Api
-
-# Drop the Funding database and re-apply every migration. Deletes all local data.
-migrate-recreate: restore-tools
-    dotnet ef database drop --force --project src/Dfe.ManageEntitlementFunding.Api
-    dotnet ef database update --project src/Dfe.ManageEntitlementFunding.Api
-
-[private]
-restore-tools:
-    dotnet tool restore
 
 # Open sqlcmd against the local Funding database using ConnectionStrings__Funding.
 # Extra arguments are passed to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.

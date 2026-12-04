@@ -18,11 +18,15 @@ you do not need to install them on your machine. To work without the dev contain
 
 - Clone the repository. The solution file is in the repository root.
 - [Docker](https://docs.docker.com/get-docker/) (or a compatible engine) on the host.
-  SQL Server needs an x86-64 Docker host and at least 2 GB of memory.
-- A POSIX shell (`sh`) and OpenSSL on the host. Before the first build, a host-side
-  initialization hook (`.devcontainer/initialize.sh`) generates a random SQL Server password
-  in the ignored `.devcontainer/.env` file. Later starts reuse that file. Do not commit it
-  or delete it while reusing an existing SQL Server container.
+  SQL Server needs a host that is able to run x86-64 Docker containers and at least 2 GB of memory.
+- A POSIX shell (`sh`) and OpenSSL on the host. Windows developers should use
+  [WSL](https://learn.microsoft.com/windows/wsl/install): clone the repository inside the WSL
+  filesystem and open it from there (for example with VS Code's WSL integration), with Docker
+  available in WSL.
+- Before the first build, a host-side initialization hook (`.devcontainer/initialize.sh`)
+  generates a random SQL Server password in the ignored `.devcontainer/.env` file. Later
+  starts reuse that file. Do not commit it or delete it while reusing an existing SQL Server
+  container.
 
 ## Open the dev container
 
@@ -80,7 +84,7 @@ only the development container does not necessarily recreate the SQL Server cont
 
 The `Funding` database is created empty, and the post-create step applies the EF Core
 migrations to it. After pulling changes that add migrations, or if the SQL Server container
-is recreated on its own, re-run them with `just migrate`; see the [migrations how-to](../how-to/migrations.md).
+is recreated on its own, re-run them with `just migrations update`; see the [migrations how-to](../how-to/migrations.md).
 
 ## Run the apps
 
