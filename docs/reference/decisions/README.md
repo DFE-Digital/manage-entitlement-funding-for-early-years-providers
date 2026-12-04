@@ -35,6 +35,7 @@ There is an [ADR template](0000-template.md) that can be copied.
 * [ADR-0020: Protect development and test sites with HTTP Basic Auth](0020-development-site-basic-auth.md)
 * [ADR-0021: Allowing easier editing of content](0021-content-editing.md)
 * [ADR-0022: Use Azure SQL Database for relational persistence](0022-database.md)
+* [ADR-0023: Use Entity Framework Core for persistence and migrations](0023-entity-framework-core.md)
 
 ## When to create an ADR
 
