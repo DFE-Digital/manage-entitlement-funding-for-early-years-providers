@@ -9,35 +9,86 @@ eleventyNavigation:
   key: Getting started guide
 ---
 
-## Development set-up
+Use this guide to get the solution running in the dev container. The dev container
+provides the .NET and Node.js toolchains, `just`, `sqlcmd` and a SQL Server database, so
+you do not need to install them on your machine. To work without the dev container, see the
+[local development setup reference](../reference/local-development-setup.md).
 
-Clone the repository. The solution file is in the repository root folder.
+## Prerequisites
 
-In the root folder open the IDE. (VS Code will work. Extensions are recommended for working
-with this repository: C#, C# Dev Kit, GitHub Actions, HashiCorp Terraform, Red Hat XML, Red
-Hat YAML, David Anson's markdownlint.)
+- Clone the repository. The solution file is in the repository root.
+- [Docker](https://docs.docker.com/get-docker/) (or a compatible engine) on the host.
+  SQL Server needs a host that is able to run x86-64 Docker containers and at least 2 GB of memory.
+- A POSIX shell (`sh`) and OpenSSL on the host. Windows developers should use
+  [WSL](https://learn.microsoft.com/windows/wsl/install): clone the repository inside the WSL
+  filesystem and open it from there (for example with VS Code's WSL integration), with Docker
+  available in WSL.
+- Before the first build, a host-side initialization hook (`.devcontainer/initialize.sh`)
+  generates a random SQL Server password in the ignored `.devcontainer/.env` file. Later
+  starts reuse that file. Do not commit it or delete it while reusing an existing SQL Server
+  container.
 
-## VS Code Dev Container
+## Open the dev container
 
-With Docker, a POSIX shell (`sh`), OpenSSL and the VS Code Dev Containers extension installed
-on the host, open the repository in VS Code and select **Reopen in Container**.
-A host-side initialization hook generates a random SQL Server password in the ignored
-`.devcontainer/.env` file before the first build. Subsequent starts reuse that file.
-Do not commit it or delete it while reusing an existing SQL Server container.
+Choose one of the following.
+
+### VS Code
+
+1. Install the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
+2. Open the repository folder in VS Code.
+3. Select **Reopen in Container** when prompted, or run **Dev Containers: Reopen in Container**
+   from the command palette.
+
+The recommended extensions (C#, C# Dev Kit, GitHub Actions, HashiCorp Terraform, Red Hat
+XML and YAML, markdownlint) are installed in the container automatically. VS Code forwards
+ports 5286 (web) and 5095 (API) to your host.
+
+### JetBrains Rider
+
+1. Open the repository in Rider and open the `.devcontainer/devcontainer.json` file.
+2. Select the container icon in the gutter and choose **Create Dev Container and Mount Sources**,
+   or use **Remote Development > Dev Containers** from the Welcome screen.
+3. Rider starts the container and opens a backend IDE inside it.
+
+Dev container support in Rider is version dependent; see the
+[JetBrains documentation](https://www.jetbrains.com/help/rider/Dev_Containers.html) for
+requirements. Forward ports 5286 and 5095 in Rider if they are not forwarded automatically.
+
+### Dev Container CLI (`npx`)
+
+Use this to work from a terminal or another editor. It requires Node.js on the host:
+
+```shell
+npx @devcontainers/cli up --workspace-folder .
+npx @devcontainers/cli exec --workspace-folder . bash
+```
+
+`up` runs the initialization hook, builds the images and starts SQL Server and the
+development container. `exec` opens a shell inside the container.
+The CLI does not forward ports, and the SQL Server and app ports are not published on the
+host, so to open the apps in a browser on the host publish the ports yourself,
+for example by adding a `ports` entry to `.devcontainer/compose.yml` in a local,
+uncommitted change.
+
 When using Docker Compose directly, run `sh .devcontainer/initialize.sh` first.
 
-Docker Compose starts SQL Server 2022 Developer edition, waits for it to be healthy, and
-creates the `Funding` database before starting the development container. SQL Server needs
-an x86-64 Docker host and at least 2 GB of memory. Its port is not exposed on the host.
-The container installs the required .NET and Node.js
-versions, restores the solution, and creates a local development signing key for both apps.
+## What the container sets up
 
-The API connection string is supplied automatically through `ConnectionStrings__Funding`.
+On creation the container restores the solution and creates a local development signing
+key for both apps, so you can sign in without DfE Sign-In. The API connection string is
+supplied through the `ConnectionStrings__Funding` environment variable.
+
 SQL data lives in the SQL Server container's writable layer; no database volume is required.
 It survives stop/start but is lost when that container is removed or recreated. Rebuilding
 only the development container does not necessarily recreate the SQL Server container.
 
-Start the API and web app in separate terminals from the repository root:
+The `Funding` database is created empty, and the post-create step applies the EF Core
+migrations to it. After pulling changes that add migrations, or if the SQL Server container
+is recreated on its own, re-run them with `just migrations update`; see the [migrations how-to](../how-to/migrations.md).
+
+## Run the apps
+
+Start the API and web app in separate terminals inside the container, from the repository root:
 
 ```shell
 ASPNETCORE_URLS=http://0.0.0.0:5095 dotnet run --no-launch-profile --project src/Dfe.ManageEntitlementFunding.Api
@@ -47,242 +98,35 @@ ASPNETCORE_URLS=http://0.0.0.0:5095 dotnet run --no-launch-profile --project src
 ASPNETCORE_URLS=http://0.0.0.0:5286 dotnet run --no-launch-profile --project src/Dfe.ManageEntitlementFunding.Web
 ```
 
-Open <http://localhost:5286> to use the web app. Run the tests from the repository root with:
-
-```shell
-dotnet test Dfe.ManageEntitlementFunding.slnx
-```
+Open <http://localhost:5286> to use the web app.
 
 The API exposes `/health` for liveness (no dependency checks) and `/health/ready` for
 readiness. Readiness returns `200 Healthy` when EF Core can connect to the database,
 or `503 Unhealthy` otherwise, without exposing connection details.
-It does not create schema or apply migrations. Integration tests substitute SQLite and
-do not require Docker or SQL Server.
+It does not create schema or apply migrations.
 
-## Prerequisites
+## Test and build
 
-- .NET 10 SDK - for building and running the apps
-- [just](https://just.systems/) - to orchestrate common tasks
-- Node.js 24 LTS (which includes npm) - to build the documentation site
-
-<details>
-<summary>Windows (PowerShell)</summary>
-
-Install using [WinGet](https://learn.microsoft.com/windows/package-manager/winget/):
-
-```powershell
-winget install --id Microsoft.DotNet.SDK.10 --exact --version 10.0.403
-winget install --id Casey.Just --exact --version 1.59.0
-winget install --id OpenJS.NodeJS.LTS --exact --version 24.22.1
-```
-
-Alternatively, use the [.NET SDK installer](https://dotnet.microsoft.com/download/dotnet/10.0),
-[just installation instructions](https://just.systems/man/en/packages.html), and
-[Node.js installer](https://nodejs.org/en/download).
-
-Restart your terminal and VS Code after installation so they pick up PATH changes.
-
-</details>
-
-<details>
-<summary>Linux</summary>
-
-Linux installation steps depend on your distribution:
-
-- Install the **.NET 10 SDK**, not just the runtime, using the
-  [.NET Linux installation guide](https://learn.microsoft.com/dotnet/core/install/linux).
-- Install **just** using the package-manager instructions for your distribution
-  in the [just installation guide](https://just.systems/man/en/packages.html).
-- Install **Node.js 24 LTS** using the Linux instructions on the
-  [Node.js download page](https://nodejs.org/en/download). Include npm if your
-  distribution packages it separately.
-
-Open a new terminal after installation.
-
-</details>
-
-<details>
-<summary>macOS</summary>
-
-- Install **.NET SDK 10.0.403** using the macOS package for
-  [Apple Silicon](https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.403/dotnet-sdk-10.0.403-osx-arm64.pkg)
-  or [Intel](https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.403/dotnet-sdk-10.0.403-osx-x64.pkg).
-- Download **just 1.59.0** for
-  [Apple Silicon](https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-aarch64-apple-darwin.tar.gz)
-  or [Intel](https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-apple-darwin.tar.gz).
-  Extract the archive and place the `just` executable in a directory on your
-  PATH, following the [pre-built binary instructions](https://just.systems/man/en/pre-built-binaries.html).
-- Install **Node.js 24.22.1**, including npm, using the
-  [macOS installer](https://nodejs.org/dist/v24.22.1/node-v24.22.1.pkg).
-
-Open a new terminal after installation.
-
-</details>
-
-Check that all tools are available in the terminal you will use for development:
+Run the tests from the repository root:
 
 ```shell
-just --version
-just doctor
-```
-
-## Command-line tasks
-
-Run these tasks from the repository root.
-
-### Preparing to build
-
-Running the apps in a dev environment requires setting up a key to enable local
-development authentication without relying on DfE Sign-In. This authentication
-mechanism is disabled outside the development environment.
-
-To do this, run the below command; which works in PowerShell, Bash, and Zsh and
-uses `node` to generate a key without it entering shell history.
-
-> [!WARNING]
-> User secrets are local development storage, not encrypted storage; if passing a
-> custom key do not use a production key or commit it to source control.
-
-```shell
-just init "$(node -p "require('node:crypto').randomBytes(32).toString('base64')")"
-```
-
-This command also trusts the development HTTPS certificate, which may require
-confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
-
-On Linux, trust is often only partial: `just init` prints a warning rather than failing. To
-have OpenSSL-based clients trust the certificate, add its directory to `SSL_CERT_DIR`, for
-example in your shell profile:
-
-```shell
-export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs"
-```
-
-Browsers may need further setup; see the [.NET Linux trust guidance](https://aka.ms/dev-certs-trust).
-
-When running outside the devcontainer, provision a local SQL Server database and set
-the API's `ConnectionStrings:Funding` user secret to its connection string:
-
-```shell
-dotnet user-secrets set "ConnectionStrings:Funding" "<your-local-sql-connection-string>" --project src/Dfe.ManageEntitlementFunding.Api
-```
-
-Use the `Funding` database, encryption, and credentials for your local SQL instance.
-`TrustServerCertificate=True` is appropriate only for a local development server with a
-self-signed certificate. The connection string is required for database access and readiness;
-the existing provider endpoints remain unchanged.
-
-### Building and testing
-
-After initialization:
-
-```shell
-just build
 just test
 ```
 
-`just build` restores and builds the .NET solution, installs the documentation's locked npm
-dependencies, checks all repository Markdown, and builds the production
-documentation into `artifacts/docs/`.
-The .NET build defaults to Debug; use `just build Release` for Release binaries.
+Integration tests substitute SQLite and do not require SQL Server. Other tasks, including
+`just build`, `just check` and `just lint`, are listed in the `justfile`.
 
-To run the same build and test commands used in CI:
+## Inspect the database
 
-```shell
-just check
-```
-
-This builds the app in Release, checks Markdown, builds the production documentation, and tests
-the Release binaries without rebuilding. `just test` defaults to Debug; use
-`just test Release` to select Release. Both collect coverage into `coverage/`.
-CI additionally publishes coverage reports, enforces its coverage threshold,
-runs security scanning, and deploys documentation.
-
-## Running the apps
-
-Start the API and web app in separate terminals:
+`sqlcmd` is installed in the container. Use the `just` recipe, which reads the connection
+details from the environment:
 
 ```shell
-just run Api
+just db-shell -Q "SELECT name FROM sys.tables"
 ```
 
-```shell
-just run
-```
+## Next steps
 
-`just run` defaults to the web app; `just run Web` is equivalent. Both use the
-HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
-
-### Troubleshooting
-
-When troubleshooting, try:
-
-```shell
-just --version
-just doctor
-```
-
-to check all dependencies have been installed.
-
-## Manual setup
-
-For the two projects `Dfe.ManageEntitlementFunding.Web.csproj` and
-`Dfe.ManageEntitlementFunding.Api.csproj`, manage user secrets and enter the following:
-
-```json
-{
-    "DfESignIn": {
-        "Authority": "https://Auth",
-        "ClientId": "ClientId",
-        "ClientSecret": "ClientSecret"
-    }
-}
-```
-
-Obviously, you will replace the values with the correct URI, client ID and client
-secrets for DfE Sign-In.
-
-The solution has been set up to enable running of the API and Web projects in debug
-simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
-check that the drop-down list has selected *Launch Both (API + Web)*; then hitting
-F5 should do exactly that. You may need to explicitly *build* the solution first.
-You may also find you need to explicitly trust the HTTPS developer certificate. To
-do that, from the command prompt type:
-
-```cmd
-dotnet dev-certs https --trust
-```
-
-(...but see [ADR-0015](../reference/decisions/0015-containerisation-base-images.md) about an implication for containerisation security.)
-
-Also, in developmnent only, it is possible to set up a symmetric signing key for dummy tokens to avoid having to rely
-on DfE Sign-In. This key should live in your project's secrets.
-
-To generate the key, from a Terminal:
-
-```shell
-[Convert]::ToBase64String(
-  [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-)
-```
-
-The output will be a string of characters. Copy this.
-
-To add this to user secrets in the API project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Api
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-And to add it to user secrets in the Web project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Web
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-This will set the secret ready to be used for local authentication in development, the development
-authentication mechanism is explicitly disabled outside the development environment.
+- [Apply and manage database migrations](../how-to/migrations.md)
+- [Local development setup reference](../reference/local-development-setup.md) - working
+  without the dev container, DfE Sign-In secrets and debugging
