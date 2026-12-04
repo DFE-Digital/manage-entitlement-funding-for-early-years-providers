@@ -10,3 +10,6 @@ eleventyNavigation:
 
 [Deploy development sites](deploy-development-sites.md) - Configure the
 interim Azure deployments and rotate their access password
+
+[Manage database migrations](migrations.md) - Apply, add and reset EF Core
+migrations for the local database
