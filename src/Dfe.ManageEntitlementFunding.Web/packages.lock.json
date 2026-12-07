@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
+      "DfEDigital.Frontend.AspNetCore": {
+        "type": "Direct",
+        "requested": "[3.0.3, )",
+        "resolved": "3.0.3",
+        "contentHash": "8XWyvkyUCE375XXf6mVncBiw9zSER0mNNnctXYJPNHQCvAMLCUEtCtQ5+Su8yzsz7OJJi6jgQabZk3Ng+GiBtg=="
+      },
       "GovUk.Frontend.AspNetCore": {
         "type": "Direct",
         "requested": "[5.1.0, )",
