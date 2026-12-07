@@ -35,10 +35,12 @@ public sealed class ApiIntegrationTests
         using var factory = baseFactory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
+            builder.UseSetting("DfESignIn:Authority", "https://identity.example.test");
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["DevelopmentJwt:SigningKey"] = null,
+                    ["DfESignIn:Authority"] = "https://identity.example.test",
                     ["ConnectionStrings:Funding"] = "Server=localhost;Database=Funding;Integrated Security=true;TrustServerCertificate=true"
                 }));
         });
@@ -184,9 +186,11 @@ public sealed class ApiIntegrationTests
         baseFactory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("DfESignIn:Authority", string.Empty);
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
+                    ["DfESignIn:Authority"] = null,
                     ["DevelopmentJwt:SigningKey"] = SigningKey
                 }));
             builder.ConfigureTestServices(services =>

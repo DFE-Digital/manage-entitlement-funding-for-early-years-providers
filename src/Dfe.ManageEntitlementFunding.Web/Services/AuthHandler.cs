@@ -5,12 +5,15 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 
+using Duende.AccessTokenManagement.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.IdentityModel.Tokens;
 
 public class AuthHandler(
   IHttpContextAccessor httpContextAccessor,
   IConfiguration configuration,
-  IWebHostEnvironment env) : DelegatingHandler
+  IWebHostEnvironment env,
+  ILogger<AuthHandler> logger) : DelegatingHandler
 {
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly IConfiguration _configuration = configuration;
@@ -20,13 +23,41 @@ public class AuthHandler(
       HttpRequestMessage request,
       CancellationToken cancellationToken)
     {
-        if (!_env.IsDevelopment())
+        var isDsiConfigured = !string.IsNullOrEmpty(_configuration["DfESignIn:Authority"]);
+
+        if (_env.IsDevelopment() && !isDsiConfigured)
         {
-            // TODO: when OIDC is properly hooked up, this will need to read the token from session and set it as Bearer token on the request
-            return await base.SendAsync(request, cancellationToken);
+            return await PropagateDevelopmentToken(request, cancellationToken);
         }
 
-        return await PropagateDevelopmentToken(request, cancellationToken);
+        return await PropagateAccessToken(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> PropagateAccessToken(
+      HttpRequestMessage request,
+      CancellationToken cancellationToken)
+    {
+        var httpContext = _httpContextAccessor.HttpContext;
+
+        if (httpContext?.User.Identity?.IsAuthenticated != true)
+        {
+            logger.LogWarning("Cannot call the API without an authenticated user session.");
+            throw new AuthenticationFailureException("An authenticated user session is required.");
+        }
+
+        var forceRefresh = _env.IsDevelopment() && _configuration.GetValue<bool>("DfESignIn:ForceTokenRefresh");
+        var token = await httpContext.GetUserAccessTokenAsync(
+            new UserTokenRequestParameters { ForceTokenRenewal = forceRefresh },
+            cancellationToken);
+
+        if (!token.WasSuccessful(out var userToken))
+        {
+            logger.LogWarning("No user access token is available for the API request.");
+            throw new AuthenticationFailureException("A DfE Sign-in access token could not be obtained.");
+        }
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken.AccessToken.ToString());
+        return await base.SendAsync(request, cancellationToken);
     }
 
     private async Task<HttpResponseMessage> PropagateDevelopmentToken(

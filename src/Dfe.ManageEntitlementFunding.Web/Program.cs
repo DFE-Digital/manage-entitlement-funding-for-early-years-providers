@@ -1,6 +1,8 @@
 using Dfe.ManageEntitlementFunding.Web;
 using Dfe.ManageEntitlementFunding.Web.Services;
 using GovUk.Frontend.AspNetCore;
+using Duende.AccessTokenManagement.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
@@ -134,6 +136,10 @@ static void ConfigureAuthentication(WebApplicationBuilder builder)
             options.Scope.Add("profile");
             options.Scope.Add("email");
             options.Scope.Add("organisation");
+            options.Scope.Add("offline_access"); // required for a refresh token
         });
+
+        // Refreshes the saved access token using the refresh token when it nears expiry
+        builder.Services.AddOpenIdConnectAccessTokenManagement();
     }
 }

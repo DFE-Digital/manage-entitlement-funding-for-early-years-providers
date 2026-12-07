@@ -242,6 +242,20 @@ For the two projects `Dfe.ManageEntitlementFunding.Web.csproj` and
 Obviously, you will replace the values with the correct URI, client ID and client
 secrets for DfE Sign-In.
 
+The web app keeps DSI tokens in its authenticated session and forwards the access
+token to the API. The API discovers DSI's UserInfo endpoint from `Authority` and
+uses it to establish the user's identity and organisation; it does not accept the
+ID token as an API bearer credential. The API does not require `ClientSecret` for
+UserInfo requests.
+
+Successful UserInfo responses are cached in memory per access-token hash for five
+minutes, without sliding expiration. A replacement access token requires a new
+lookup. This intentionally permits up to five minutes of delayed token expiry,
+revocation or organisation changes, since opaque access-token expiry cannot be
+checked locally. Invalid responses are not cached, and a DSI outage after a cache
+miss returns HTTP 503 rather than using stale authentication. Keep the API private
+and confirm this integration model with DSI for the service registration.
+
 The solution has been set up to enable running of the API and Web projects in debug
 simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
 check that the drop-down list has selected *Launch Both (API + Web)*; then hitting

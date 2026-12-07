@@ -37,7 +37,7 @@ public class ProvidersController(
             return Unauthorized();
         }
 
-        var query = new GetMyProvidersQuery(userId);
+        var query = new GetMyProvidersQuery(userId, User.GetOrganisations());
 
         var providers = await _myProvidersQuery.HandleAsync(query, cancellationToken);
 
