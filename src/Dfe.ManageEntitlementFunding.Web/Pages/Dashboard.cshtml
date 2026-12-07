@@ -5,8 +5,22 @@
 }
 
 <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
-        <h1 class="govuk-heading-l">Provider Dashboard</h1>
-        <p class="govuk-body">Welcome to the entitlement funding administration portal.</p>
-    </div>
+
+    <h1 class="govuk-heading-l">Provider Dashboard</h1>
+    <p class="govuk-body">Welcome to the entitlement funding administration portal.</p>
+
+        <div class="govuk-grid-row dfe-f-grid-row--equal-height">
+            <div class="govuk-grid-column-one-half govuk-!-margin-bottom-4">
+                <dfe-card
+                    heading="Funded children register"
+                    heading-level="2"
+                    href="/children"
+                    text="Here's a loose mock up of what this page could look like."
+                />
+            </div>
+            <div class="govuk-grid-column-one-half govuk-!-margin-bottom-4">
+                <dfe-card heading="Headcount" heading-level="3" href="/dashboard" text="This isn't implemented yet."></dfe-card>
+            </div>
+        </div>
+
 </div>
