@@ -4,20 +4,39 @@
     ViewData["Title"] = "Children";
 }
 
-<a href="/dashboard" class="govuk-back-link">Back</a>
 
-<h1>Children</h1>
+<div class="govuk-grid-row">
 
-<ul>
-    @foreach (var child in Model.Children)
-    {
-        <li>@child.Name</li>
-    }
-</ul>
+    <a href="/dashboard" class="govuk-back-link">Back</a>
 
-<form method="post">
-    <label for="Name">Name</label>
-    <input id="Name" asp-for="Name" />
-    <span asp-validation-for="Name"></span>
-    <button type="submit">Add child</button>
-</form>
+    <div class="dfe-f-table-wrapper" data-module="dfe-f-table">
+        <table class="govuk-table">
+            <caption class="govuk-table__caption govuk-table__caption--m">Bright Stars</caption>
+            <caption class="govuk-table__caption govuk-table__caption--l">Funded Children Register</caption>
+            <thead class="govuk-table__head">
+            <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">Name</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">Other column</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">Status</th>
+            </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+            @foreach (var child in Model.Children)
+            {
+                <tr class="govuk-table__row">
+                    <td class="govuk-table__cell">@child.Name</td>
+                    <td class="govuk-table__cell govuk-table__cell--numeric">Working parent</td>
+                    <td class="govuk-table__cell govuk-table__cell--numeric">
+                        <span class="dfe-f-badge">Default</span>
+                        <span class="dfe-f-badge dfe-f-badge--green">Active</span>
+                        <span class="dfe-f-badge dfe-f-badge--red">Overdue</span>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <govuk-button-link href="/nameOfChild">Add to Register</govuk-button-link>
+
+</div>
