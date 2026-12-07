@@ -39,7 +39,7 @@ Application Gateway WAF_v2 remains a valid alternative. The decision is based on
 ## Options Considered Summary
 
 | Option | Architecture | Concise description |
-|----------|-------------|---------------------|
+| ---------- | ------------- | --------------------- |
 | **Option 1 – Preferred** | Azure Front Door Premium → MEFEYP origins | Use Front Door Premium as the common public HTTPS ingress, WAF and routing service. Use Premium Private Link for supported App Service/Function origins where private origin connectivity is required. |
 | **Option 2** | Azure Application Gateway WAF_v2 → MEFEYP origins | Deploy a regional Application Gateway in a dedicated Core VNet subnet. Use multi-site listeners and/or path-based routing to route to backend pools. Use App Service Private Endpoints in the VNet where private origin connectivity is required. |
 | **Option 3** | DfE-provided or mandated shared ingress pattern | Adopt an existing DfE shared Front Door, Application Gateway or other approved ingress service if one exists and meets MEFEYP's requirements, governance and operational needs. |
@@ -50,7 +50,7 @@ The consequences below are the current architectural assessment. They should be 
 
 ### Option 1 – Azure Front Door Premium
 
-#### Potential benefits
+#### Option 1 Potential benefits
 
 - Provides a managed public HTTPS entry point with WAF inspection at Microsoft's edge before requests are routed to the application origins.
 - Premium supports Private Link connectivity to supported App Service and Function App origins. The Front Door private endpoint is provisioned in Microsoft's managed network rather than in the DfE Core VNet.
@@ -59,7 +59,7 @@ The consequences below are the current architectural assessment. They should be 
 - May avoid the need to deploy and operate a separate regional Application Gateway if no additional regional gateway capability is required.
 - Can provide origin groups, health-based routing and weighted/priority origin selection, subject to the chosen configuration.
 
-#### Potential consequences / risks
+#### Option 1 Potential consequences / risks
 
 - Front Door Premium has a distinct pricing model. Cost must be compared with Application Gateway using realistic traffic, request and data-transfer assumptions and any DfE enterprise pricing.
 - The Front Door frontend IP is Microsoft-managed; it does not provide a customer-configured static frontend IP in the same way as Application Gateway. This may be a disadvantage if partner systems require a fixed IP for allow-listing.
@@ -71,7 +71,7 @@ The consequences below are the current architectural assessment. They should be 
 
 ### Option 2 – Azure Application Gateway WAF_v2
 
-#### Potential benefits
+#### Option 2 Potential benefits
 
 - Provides regional Layer 7 ingress, TLS termination, WAF and load balancing within the DfE Core VNet.
 - Supports multiple hostnames through multi-site listeners and multiple application backends; supports URL path-based routing through routing rules and path maps.
@@ -80,7 +80,7 @@ The consequences below are the current architectural assessment. They should be 
 - May be a natural fit for a single-region UK South application where global delivery, CDN caching and cross-region routing are not required.
 - May align with DfE's existing network architecture, operational skills or established gateway patterns, if confirmed.
 
-#### Potential consequences / risks
+#### Option 2 Potential consequences / risks
 
 - Requires deployment into a dedicated subnet in the Core VNet and consumes VNet address space.
 - The gateway, subnet, frontend IP, listeners, routing rules, backend pools, probes, WAF policy, scaling and monitoring must be configured and operated.
@@ -91,13 +91,13 @@ The consequences below are the current architectural assessment. They should be 
 
 ### Option 3 – DfE-provided or mandated shared ingress pattern
 
-#### Potential benefits
+#### Option 3 Potential benefits
 
 - May align with DfE enterprise architecture, security controls, DNS/certificate processes and established operational support.
 - Could avoid MEFEYP deploying and operating a separate ingress service if a suitable shared capability already exists.
 - May provide a more consistent approach for onboarding, monitoring, incident response and cost management.
 
-#### Potential consequences / risks
+#### Option 3 Potential consequences / risks
 
 - The availability, capabilities, service boundaries, onboarding process and ownership of any shared service have not yet been confirmed.
 - A shared pattern may constrain custom-domain, routing, WAF or Private Link configuration.
@@ -144,7 +144,7 @@ Review required. Confirm WAF policy requirements, origin protection, App Service
 ## References
 
 - Microsoft Learn – Secure your origin with Private Link in Azure Front Door Premium  
-  https://learn.microsoft.com/en-us/azure/frontdoor/private-link
+  <https://learn.microsoft.com/en-us/azure/frontdoor/private-link>
 
 - Microsoft Learn – Connect Front Door Premium to App Service  
-  https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/how-to-enable-private-link-web-app
+  <https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/how-to-enable-private-link-web-app>
