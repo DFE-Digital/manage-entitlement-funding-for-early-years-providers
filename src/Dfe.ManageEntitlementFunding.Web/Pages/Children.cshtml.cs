@@ -4,11 +4,21 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Dfe.ManageEntitlementFunding.Web.Pages;
 
-public class ChildrenModel(ChildApiClient client) : PageModel
+public class ChildrenModel(ChildApiClient client, ProviderApiClient providerApiClient) : PageModel
 {
     public IReadOnlyList<ChildResponse> Children { get; private set; } = [];
+    public string ProviderName { get; private set; } = "Provider Name Here";
 
-    public async Task OnGetAsync(CancellationToken cancellationToken) =>
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        var providers = (await providerApiClient.GetUserProvidersAsync(cancellationToken)).ToList();
+        var name = providers.FirstOrDefault()?.ProviderName;
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            ProviderName = name;
+        }
         Children = await client.ListAsync(cancellationToken);
+
+    }
 
 }

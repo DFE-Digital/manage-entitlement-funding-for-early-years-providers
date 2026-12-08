@@ -14,6 +14,7 @@ public class NameOfChildModel(ChildApiClient client) : PageModel
     public void OnGet()
     {
     }
+
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -21,7 +22,7 @@ public class NameOfChildModel(ChildApiClient client) : PageModel
             return Page();
         }
 
-        // await client.AddAsync(Name.Trim(), cancellationToken);
+        await client.AddAsync(Name.Trim(), cancellationToken);
 
         return RedirectToPage("/Children");
     }
