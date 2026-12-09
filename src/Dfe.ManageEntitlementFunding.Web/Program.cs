@@ -99,7 +99,12 @@ app.Run();
 
 static void ConfigureAuthentication(WebApplicationBuilder builder)
 {
-    var isDsiConfigured = !string.IsNullOrEmpty(builder.Configuration["DfESignIn:Authority"]);
+    var authority = builder.Configuration["DfESignIn:Authority"];
+    var isDsiConfigured = !string.IsNullOrEmpty(authority);
+    var isDevelopmentLoopbackAuthority = builder.Environment.IsDevelopment()
+        && Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
+        && authorityUri.Scheme == Uri.UriSchemeHttp
+        && authorityUri.IsLoopback;
 
     if (!isDsiConfigured && !builder.Environment.IsDevelopment())
     {
@@ -123,7 +128,8 @@ static void ConfigureAuthentication(WebApplicationBuilder builder)
     {
         authBuilder.AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
         {
-            options.Authority = builder.Configuration["DfESignIn:Authority"];
+            options.Authority = authority;
+            options.RequireHttpsMetadata = !isDevelopmentLoopbackAuthority;
             options.ClientId = builder.Configuration["DfESignIn:ClientId"];
             options.ClientSecret = builder.Configuration["DfESignIn:ClientSecret"];
             options.ResponseType = "code";

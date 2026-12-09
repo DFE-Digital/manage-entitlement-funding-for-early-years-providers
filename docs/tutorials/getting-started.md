@@ -74,8 +74,10 @@ When using Docker Compose directly, run `sh .devcontainer/initialize.sh` first.
 
 ## What the container sets up
 
-On creation the container restores the solution and creates a local development signing
-key for both apps, so you can sign in without DfE Sign-In. The API connection string is
+On creation the container restores the solution and starts a local mock OpenID Connect
+provider. The web app uses it for the normal sign-in flow, and the API verifies the
+resulting access token through the mock provider's UserInfo endpoint. No DfE Sign-In
+account or credentials are needed for local development. The API connection string is
 supplied through the `ConnectionStrings__Funding` environment variable.
 
 SQL data lives in the SQL Server container's writable layer; no database volume is required.
@@ -98,7 +100,9 @@ ASPNETCORE_URLS=http://0.0.0.0:5095 dotnet run --no-launch-profile --project src
 ASPNETCORE_URLS=http://0.0.0.0:5286 dotnet run --no-launch-profile --project src/Dfe.ManageEntitlementFunding.Web
 ```
 
-Open <http://localhost:5286> to use the web app.
+Open <http://localhost:5286> to use the web app. At the mock sign-in page, enter a
+username to create a local development session; the mock supplies a fixed synthetic
+organisation for that user.
 
 The API exposes `/health` for liveness (no dependency checks) and `/health/ready` for
 readiness. Readiness returns `200 Healthy` when EF Core can connect to the database,
@@ -127,63 +131,24 @@ just db-shell -Q "SELECT name FROM sys.tables"
 
 ## Next steps
 
-## Running the apps
+- [Apply and manage database migrations](../how-to/migrations.md)
+- [Local development setup reference](../reference/local-development-setup.md) - working
+  without the dev container, DfE Sign-In secrets and debugging
 
-Start the API and web app in separate terminals:
-
-```shell
-just run Api
-```
-
-```shell
-just run
-```
-
-`just run` defaults to the web app; `just run Web` is equivalent. Both use the
-HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
-
-### Troubleshooting
-
-When troubleshooting, try:
-
-```shell
-just --version
-just doctor
-```
-
-to check all dependencies have been installed.
-
-## Manual setup
-
-For the two projects `Dfe.ManageEntitlementFunding.Web.csproj` and
-`Dfe.ManageEntitlementFunding.Api.csproj`, manage user secrets and enter the following:
-
-```json
-{
-    "DfESignIn": {
-        "Authority": "https://Auth",
-        "ClientId": "ClientId",
-        "ClientSecret": "ClientSecret"
-    }
-}
-```
-
-Obviously, you will replace the values with the correct URI, client ID and client
-secrets for DfE Sign-In.
-
-The web app keeps DSI tokens in its authenticated session and forwards the access
-token to the API. The API discovers DSI's UserInfo endpoint from `Authority` and
-uses it to establish the user's identity and organisation; it does not accept the
-ID token as an API bearer credential. The API does not require `ClientSecret` for
-UserInfo requests.
+The web app stores OIDC tokens in the authenticated session and forwards the access
+token to the API. The API discovers the identity provider's UserInfo endpoint from
+`Authority` to establish the user's identity and organisation; it does not accept
+the ID token as an API bearer credential. The local mock provides synthetic user
+and organisation details. The API does not require the client secret for UserInfo
+requests.
 
 Successful UserInfo responses are cached in memory per access-token hash for five
 minutes, without sliding expiration. A replacement access token requires a new
 lookup. This intentionally permits up to five minutes of delayed token expiry,
 revocation or organisation changes, since opaque access-token expiry cannot be
 checked locally. Invalid responses are not cached, and a DSI outage after a cache
-miss returns HTTP 503 rather than using stale authentication. Keep the API private
-and confirm this integration model with DSI for the service registration.
+miss returns HTTP 503 rather than using stale authentication. HTTP is allowed only
+for the loopback mock in Development; deployed environments require HTTPS.
 
 The solution has been set up to enable running of the API and Web projects in debug
 simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
@@ -229,6 +194,3 @@ dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
 
 This will set the secret ready to be used for local authentication in development, the development
 authentication mechanism is explicitly disabled outside the development environment.
-- [Apply and manage database migrations](../how-to/migrations.md)
-- [Local development setup reference](../reference/local-development-setup.md) - working
-  without the dev container, DfE Sign-In secrets and debugging

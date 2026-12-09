@@ -1,0 +1,24 @@
+{
+  "interactiveLogin": true,
+  "tokenCallbacks": [
+    {
+      "issuerId": "default",
+      "requestMappings": [
+        {
+          "requestParam": "subject",
+          "match": "*",
+          "claims": {
+            "email": "${subject}@example.test",
+            "given_name": "Development",
+            "family_name": "User",
+            "organisation": {
+              "id": "e0f69274-e74c-4b6d-8d65-73a739b0f771",
+              "name": "Development Nursery",
+              "urn": "123456"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

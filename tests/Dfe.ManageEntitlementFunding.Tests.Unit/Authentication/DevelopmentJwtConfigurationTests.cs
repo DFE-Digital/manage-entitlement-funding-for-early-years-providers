@@ -1,9 +1,12 @@
 extern alias Web;
 
 using System.Net;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using WebLoginModel = Web::Dfe.ManageEntitlementFunding.Web.Pages.DevLoginModel;
 
 namespace Dfe.ManageEntitlementFunding.Tests.Unit.Authentication;
@@ -55,6 +58,24 @@ public sealed class DevelopmentJwtConfigurationTests
     }
 
     [TestMethod]
+    public async Task Web_DevelopmentLoopbackAuthority_AllowsHttpMetadata()
+    {
+        await using var web = new StartupFactory<WebLoginModel>(
+            Environments.Development,
+            SigningKey,
+            "http://localhost:8080/default");
+        using var client = web.CreateClient();
+        using var response = await client.GetAsync("/DevLogin");
+
+        var options = web.Services
+            .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(OpenIdConnectDefaults.AuthenticationScheme);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.IsFalse(options.RequireHttpsMetadata);
+    }
+
+    [TestMethod]
     [DataRow("Staging")]
     [DataRow("Production")]
     public async Task NonDevelopment_WithoutDevelopmentKey_StartsBothApps(string environment)
@@ -71,7 +92,10 @@ public sealed class DevelopmentJwtConfigurationTests
         Assert.AreEqual(HttpStatusCode.NotFound, webResponse.StatusCode);
     }
 
-    private sealed class StartupFactory<TEntryPoint>(string environment, string? signingKey)
+    private sealed class StartupFactory<TEntryPoint>(
+        string environment,
+        string? signingKey,
+        string authority = "https://identity.example.test")
         : WebApplicationFactory<TEntryPoint> where TEntryPoint : class
     {
         protected override IHost CreateHost(IHostBuilder builder)
@@ -80,7 +104,7 @@ public sealed class DevelopmentJwtConfigurationTests
             {
                 [HostDefaults.EnvironmentKey] = environment,
                 ["DevelopmentBasicAuthEnabled"] = "false",
-                ["DfESignIn:Authority"] = "https://identity.example.test",
+                ["DfESignIn:Authority"] = authority,
                 ["DfESignIn:ClientId"] = "test-client"
             };
             if (signingKey is not null)

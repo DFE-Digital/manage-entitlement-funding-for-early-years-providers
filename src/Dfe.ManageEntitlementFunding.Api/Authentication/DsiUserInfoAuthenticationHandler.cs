@@ -21,7 +21,8 @@ public sealed class DsiUserInfoAuthenticationHandler(
     IHttpClientFactory httpClientFactory,
     IConfigurationManager<OpenIdConnectConfiguration> configurationManager,
     IMemoryCache cache,
-    TimeProvider timeProvider) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    TimeProvider timeProvider,
+    IHostEnvironment env) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string HttpClientName = "DfESignInUserInfo";
     private static readonly TimeSpan _cacheLifetime = TimeSpan.FromMinutes(5);
@@ -65,10 +66,13 @@ public sealed class DsiUserInfoAuthenticationHandler(
             }
 
             if (!Uri.TryCreate(configuration.UserInfoEndpoint, UriKind.Absolute, out var endpoint)
-                || endpoint.Scheme != Uri.UriSchemeHttps)
+                || (endpoint.Scheme != Uri.UriSchemeHttps
+                    && !(env.IsDevelopment()
+                        && endpoint.Scheme == Uri.UriSchemeHttp
+                        && endpoint.IsLoopback)))
             {
                 return UpstreamFailure(new InvalidOperationException(
-                    "DfE Sign-in discovery must supply an HTTPS UserInfo endpoint."));
+                    "DfE Sign-in discovery must supply an HTTPS UserInfo endpoint, or an HTTP loopback endpoint in Development."));
             }
 
             using var client = httpClientFactory.CreateClient(HttpClientName);

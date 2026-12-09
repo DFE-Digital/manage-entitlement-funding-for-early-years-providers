@@ -19,7 +19,7 @@
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
   "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "forwardPorts": [5286, 5095],
+  "forwardPorts": [5286, 5095, 8080],
   "portsAttributes": {
     "5286": {
       "label": "Web app",
@@ -27,6 +27,10 @@
     },
     "5095": {
       "label": "API",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Mock OIDC",
       "onAutoForward": "notify"
     }
   },

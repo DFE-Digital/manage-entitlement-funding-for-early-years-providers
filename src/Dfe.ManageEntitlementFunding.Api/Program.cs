@@ -64,16 +64,23 @@ if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configur
 else
 {
     var authority = builder.Configuration["DfESignIn:Authority"];
-    if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri) || authorityUri.Scheme != Uri.UriSchemeHttps)
+    var isDevelopmentLoopbackAuthority = builder.Environment.IsDevelopment()
+        && Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
+        && authorityUri.Scheme == Uri.UriSchemeHttp
+        && authorityUri.IsLoopback;
+
+    if (!Uri.TryCreate(authority, UriKind.Absolute, out var validatedAuthorityUri)
+        || (validatedAuthorityUri.Scheme != Uri.UriSchemeHttps && !isDevelopmentLoopbackAuthority))
     {
-        throw new InvalidOperationException("DfESignIn:Authority must be configured as an HTTPS URL.");
+        throw new InvalidOperationException(
+            "DfESignIn:Authority must be configured as an HTTPS URL, or an HTTP loopback URL in Development.");
     }
 
     builder.Services.AddSingleton<IConfigurationManager<OpenIdConnectConfiguration>>(
         new ConfigurationManager<OpenIdConnectConfiguration>(
-            $"{authorityUri.AbsoluteUri.TrimEnd('/')}/.well-known/openid-configuration",
+            $"{validatedAuthorityUri.AbsoluteUri.TrimEnd('/')}/.well-known/openid-configuration",
             new OpenIdConnectConfigurationRetriever(),
-            new HttpDocumentRetriever { RequireHttps = true }));
+            new HttpDocumentRetriever { RequireHttps = !isDevelopmentLoopbackAuthority }));
     builder.Services.AddMemoryCache();
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddHttpClient(DsiUserInfoAuthenticationHandler.HttpClientName, client =>
