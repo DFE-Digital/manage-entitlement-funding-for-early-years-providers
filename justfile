@@ -2,6 +2,8 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 export ELEVENTY_ENV := "production"
 
+mod migrations
+
 restore:
     dotnet restore Dfe.ManageEntitlementFunding.slnx
 
@@ -50,6 +52,19 @@ lint-fix: _docs-deps
 
 run project="Web":
     dotnet {{ if project == "Web" { "watch" } else { "run" } }} --project "src/Dfe.ManageEntitlementFunding.{{project}}" {{ if project == "Web" { "run" } else { "" } }} --launch-profile https
+
+# Open sqlcmd against the local Funding database using ConnectionStrings__Funding.
+# Extra arguments are passed to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
+[unix]
+[positional-arguments]
+db-shell *args:
+    @conn="${ConnectionStrings__Funding:?ConnectionStrings__Funding is not set}"; \
+    field() { printf '%s' "$conn" | tr ';' '\n' | sed -n "s/^[[:space:]]*$1=//Ip" | head -n 1; }; \
+    SQLCMDSERVER="$(field 'Server')" \
+    SQLCMDDBNAME="$(field 'Database')" \
+    SQLCMDUSER="$(field 'User ID')" \
+    SQLCMDPASSWORD="$(field 'Password')" \
+    sqlcmd -C "$@"
 
 test configuration="Debug" *args:
     dotnet test Dfe.ManageEntitlementFunding.slnx --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
