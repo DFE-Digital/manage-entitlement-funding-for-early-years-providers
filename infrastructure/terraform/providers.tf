@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.10.5"
+  required_version = "= 1.15.8"
 
   required_providers {
     azurerm = {
@@ -8,7 +8,7 @@ terraform {
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.7"
+      version = "3.9.1"
     }
   }
 

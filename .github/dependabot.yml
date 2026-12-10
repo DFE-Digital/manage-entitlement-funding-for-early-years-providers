@@ -9,6 +9,8 @@ updates:
     labels:
       - github-actions
       - dependabot
+    ignore:
+      - dependency-name: hashicorp/setup-terraform
 
   # todo: docker?
 

@@ -36,7 +36,6 @@
         "ms-dotnettools.csdevkit",
         "ms-dotnettools.csharp",
         "github.vscode-github-actions",
-        "hashicorp.terraform",
         "redhat.vscode-xml",
         "redhat.vscode-yaml",
         "DavidAnson.vscode-markdownlint"
