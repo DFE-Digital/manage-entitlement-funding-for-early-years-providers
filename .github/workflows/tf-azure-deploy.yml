@@ -48,7 +48,7 @@ jobs:
         run: terraform fmt -check -recursive
 
       - name: Terraform Init (validation only)
-        run: terraform init -input=false -backend=false
+        run: terraform init -input=false -backend=false -lockfile=readonly
 
       - name: Terraform Validate
         run: terraform validate
