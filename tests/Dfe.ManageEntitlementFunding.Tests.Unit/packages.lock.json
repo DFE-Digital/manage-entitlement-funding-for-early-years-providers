@@ -671,17 +671,10 @@
       "dfe.manageentitlementfunding.web": {
         "type": "Project",
         "dependencies": {
-          "DfEDigital.Frontend.AspNetCore": "[3.0.3, )",
           "Dfe.ManageEntitlementFunding.Contracts": "[1.0.0, )",
           "GovUk.Frontend.AspNetCore": "[5.1.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, )"
         }
-      },
-      "DfEDigital.Frontend.AspNetCore": {
-        "type": "CentralTransitive",
-        "requested": "[3.0.3, )",
-        "resolved": "3.0.3",
-        "contentHash": "8XWyvkyUCE375XXf6mVncBiw9zSER0mNNnctXYJPNHQCvAMLCUEtCtQ5+Su8yzsz7OJJi6jgQabZk3Ng+GiBtg=="
       },
       "GovUk.Frontend.AspNetCore": {
         "type": "CentralTransitive",
