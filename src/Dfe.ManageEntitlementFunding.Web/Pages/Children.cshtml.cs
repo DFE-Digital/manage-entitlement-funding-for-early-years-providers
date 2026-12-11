@@ -1,31 +1,24 @@
-using System.ComponentModel.DataAnnotations;
 using Dfe.ManageEntitlementFunding.Contracts.Children;
 using Dfe.ManageEntitlementFunding.Web.Services;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Dfe.ManageEntitlementFunding.Web.Pages;
 
-public class ChildrenModel(ChildApiClient client) : PageModel
+public class ChildrenModel(ChildApiClient client, ProviderApiClient providerApiClient) : PageModel
 {
     public IReadOnlyList<ChildResponse> Children { get; private set; } = [];
+    public string ProviderName { get; private set; } = "Provider Name Here";
 
-    [BindProperty, Required, StringLength(200)]
-    public string Name { get; set; } = string.Empty;
-
-    public async Task OnGetAsync(CancellationToken cancellationToken) =>
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        var providers = (await providerApiClient.GetUserProvidersAsync(cancellationToken)).ToList();
+        var name = providers.FirstOrDefault()?.ProviderName;
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            ProviderName = name;
+        }
         Children = await client.ListAsync(cancellationToken);
 
-    public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
-    {
-        if (!ModelState.IsValid)
-        {
-            Children = await client.ListAsync(cancellationToken);
-            return Page();
-        }
-
-        await client.AddAsync(Name.Trim(), cancellationToken);
-
-        return RedirectToPage();
     }
+
 }
