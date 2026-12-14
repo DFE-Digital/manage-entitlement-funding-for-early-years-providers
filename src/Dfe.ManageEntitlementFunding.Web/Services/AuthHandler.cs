@@ -1,9 +1,11 @@
 namespace Dfe.ManageEntitlementFunding.Web.Services;
 
+using System.Net;
 using System.Net.Http.Headers;
 
 using Duende.AccessTokenManagement.OpenIdConnect;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 public class AuthHandler(
   IHttpContextAccessor httpContextAccessor,
@@ -34,10 +36,27 @@ public class AuthHandler(
                 throw new ReauthenticationRequiredException();
             }
 
+            var session = await httpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (session.Succeeded &&
+                string.IsNullOrEmpty(session.Properties?.GetTokenValue("access_token")) &&
+                string.IsNullOrEmpty(session.Properties?.GetTokenValue("refresh_token")))
+            {
+                logger.LogWarning("The authenticated session has no saved access or refresh token.");
+                throw new ReauthenticationRequiredException();
+            }
+
             throw new AuthenticationFailureException("A DfE Sign-in access token could not be obtained.");
         }
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken.AccessToken.ToString());
-        return await base.SendAsync(request, cancellationToken);
+        var response = await base.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            response.Dispose();
+            logger.LogWarning("The API rejected the DfE Sign-in access token.");
+            throw new ReauthenticationRequiredException();
+        }
+
+        return response;
     }
 }

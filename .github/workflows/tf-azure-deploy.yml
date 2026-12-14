@@ -53,8 +53,8 @@ jobs:
       - name: Terraform Validate
         run: terraform validate
 
-      - name: Test authentication configuration
-        run: terraform test -filter=tests/development-auth.tftest.hcl
+      - name: Test infrastructure
+        run: terraform test
 
   deploy:
     name: Deploy to development

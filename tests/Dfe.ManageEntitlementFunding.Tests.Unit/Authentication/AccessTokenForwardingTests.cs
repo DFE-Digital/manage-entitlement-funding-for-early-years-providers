@@ -59,7 +59,11 @@ public sealed class AccessTokenForwardingTests
     public async Task TokenRenewalFailure_DoesNotSendUnauthenticatedApiRequest(string error)
     {
         var manager = new TokenManagerStub(TokenResult.Failure(error, "Token renewal failed"));
-        using var services = new ServiceCollection().AddSingleton<IUserTokenManager>(manager).BuildServiceProvider();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddSingleton<IUserTokenManager>(manager);
+        serviceCollection.AddLogging();
+        serviceCollection.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
+        using var services = serviceCollection.BuildServiceProvider();
         var context = new DefaultHttpContext
         {
             RequestServices = services,
@@ -97,17 +101,15 @@ public sealed class AccessTokenForwardingTests
     }
 
     [TestMethod]
-    [DataRow("Development")]
-    [DataRow("Production")]
-    public async Task InvalidGrant_ClearsCookieAndChallengesOidc(string environment)
+    [DataRow("Development", "invalid_grant", true)]
+    [DataRow("Production", "invalid_grant", true)]
+    [DataRow("Development", null, false)]
+    [DataRow("Production", null, false)]
+    public async Task InvalidSession_ClearsCookieAndChallengesOidc(
+        string environment, string? error, bool hasSavedTokens)
     {
-        await using var factory = new TokenFailureWebFactory(environment, "invalid_grant");
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false
-        });
-        client.DefaultRequestHeaders.Add("X-Test-UserId", "test-user");
+        await using var factory = new TokenFailureWebFactory(environment, error);
+        using var client = CreateAuthenticatedClient(factory, hasSavedTokens);
 
         using var response = await client.GetAsync("/Dashboard?test=return");
 
@@ -128,18 +130,67 @@ public sealed class AccessTokenForwardingTests
     public async Task TransientTokenFailure_DoesNotClearCookieOrChallenge()
     {
         await using var factory = new TokenFailureWebFactory("Development", "temporarily_unavailable");
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false
-        });
-        client.DefaultRequestHeaders.Add("X-Test-UserId", "test-user");
+        using var client = CreateAuthenticatedClient(factory);
 
         using var response = await client.GetAsync("/Dashboard");
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.IsNull(response.Headers.Location);
         Assert.IsFalse(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [TestMethod]
+    [DataRow(HttpStatusCode.Unauthorized)]
+    [DataRow(HttpStatusCode.Forbidden)]
+    [DataRow(HttpStatusCode.ServiceUnavailable)]
+    public async Task ApiFailure_OnlyUnauthorizedClearsCookieAndChallenges(HttpStatusCode statusCode)
+    {
+        await using var factory = new TokenFailureWebFactory("Development", apiStatus: statusCode);
+        using var client = CreateAuthenticatedClient(factory);
+
+        using var response = await client.GetAsync("/Dashboard?test=return");
+
+        if (statusCode == HttpStatusCode.Unauthorized)
+        {
+            Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.AreEqual("https://identity.example.test/auth", response.Headers.Location?.GetLeftPart(UriPartial.Path));
+            Assert.IsTrue(response.Headers.GetValues("Set-Cookie").Any(cookie =>
+                cookie.StartsWith(".AspNetCore.Cookies=;", StringComparison.Ordinal) &&
+                cookie.Contains("expires=Thu, 01 Jan 1970", StringComparison.Ordinal)));
+        }
+        else
+        {
+            Assert.AreEqual(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.IsNull(response.Headers.Location);
+            Assert.IsFalse(response.Headers.Contains("Set-Cookie"));
+        }
+    }
+
+    private static HttpClient CreateAuthenticatedClient(
+        TokenFailureWebFactory factory, bool hasSavedTokens = true)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        var properties = new AuthenticationProperties();
+        if (hasSavedTokens)
+        {
+            properties.StoreTokens([
+                new AuthenticationToken { Name = "access_token", Value = "saved-access-token" },
+                new AuthenticationToken { Name = "refresh_token", Value = "saved-refresh-token" }
+            ]);
+        }
+
+        var ticket = new AuthenticationTicket(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "test-user")], "Cookies")),
+            properties,
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        var options = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(CookieAuthenticationDefaults.AuthenticationScheme);
+        client.DefaultRequestHeaders.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}");
+        return client;
     }
 
     private static AuthHandler CreateHandler(
@@ -166,7 +217,7 @@ public sealed class AccessTokenForwardingTests
             Task.CompletedTask;
     }
 
-    private sealed class ApiStub : HttpMessageHandler
+    private sealed class ApiStub(HttpStatusCode statusCode = HttpStatusCode.OK) : HttpMessageHandler
     {
         public string? AccessToken { get; private set; }
         public int Calls { get; private set; }
@@ -175,11 +226,12 @@ public sealed class AccessTokenForwardingTests
         {
             Calls++;
             AccessToken = request.Headers.Authorization?.Parameter;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            return Task.FromResult(new HttpResponseMessage(statusCode));
         }
     }
 
-    private sealed class TokenFailureWebFactory(string environment, string error)
+    private sealed class TokenFailureWebFactory(
+        string environment, string? error = null, HttpStatusCode? apiStatus = null)
         : WebApplicationFactory<Web::Dfe.ManageEntitlementFunding.Web.Pages.IndexModel>
     {
         protected override IHost CreateHost(IHostBuilder builder)
@@ -200,11 +252,26 @@ public sealed class AccessTokenForwardingTests
         {
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton<IUserTokenManager>(new TokenManagerStub(TokenResult.Failure(error)));
-                services.AddAuthentication(options =>
-                    options.DefaultAuthenticateScheme = TestAuthenticationHandler.AuthenticationScheme)
-                    .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
-                        TestAuthenticationHandler.AuthenticationScheme, _ => { });
+                if (error is not null)
+                {
+                    services.AddSingleton<IUserTokenManager>(new TokenManagerStub(TokenResult.Failure(error)));
+                }
+                else if (apiStatus is not null)
+                {
+                    services.AddSingleton<IUserTokenManager>(new TokenManagerStub(TokenResult.Success(new UserToken
+                    {
+                        AccessToken = AccessToken.Parse("managed-access-token"),
+                        ClientId = ClientId.Parse("test-client"),
+                        AccessTokenType = AccessTokenType.Parse("Bearer"),
+                        Expiration = DateTimeOffset.UtcNow.AddMinutes(10)
+                    })));
+                }
+
+                if (apiStatus is not null)
+                {
+                    services.AddHttpClient<ProviderApiClient>()
+                        .ConfigurePrimaryHttpMessageHandler(() => new ApiStub(apiStatus.Value));
+                }
                 services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
                 {
                     options.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
