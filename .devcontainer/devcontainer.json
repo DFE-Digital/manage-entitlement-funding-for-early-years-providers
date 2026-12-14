@@ -12,12 +12,6 @@
       "version": "24"
     }
   },
-  "containerEnv": {
-    "ASPNETCORE_ENVIRONMENT": "Development",
-    "ApiBaseUrl": "https://localhost:7168",
-    "AllowedOrigins__0": "https://localhost:7191",
-    "SSL_CERT_DIR": "/home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:/workspaces/manage-entitlement-funding-for-early-years-providers/.devcontainer/certs"
-  },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "forwardPorts": [7191, 7168, 7284],

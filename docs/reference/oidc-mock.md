@@ -16,6 +16,11 @@ the ID token as an API bearer credential. The local mock provides synthetic user
 and organisation details. The API does not require the client secret for UserInfo
 requests.
 
+The web app automatically renews access tokens when needed. If the identity
+provider rejects renewal with `invalid_grant`, the web app clears its local
+session and starts OIDC sign-in again, returning to the requested URL afterwards.
+Other token acquisition failures remain errors rather than triggering sign-in.
+
 Successful UserInfo responses are cached in memory per access-token hash for five
 minutes, without sliding expiration. A replacement access token requires a new
 lookup. This intentionally permits up to five minutes of delayed token expiry,

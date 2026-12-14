@@ -74,6 +74,7 @@ app.UseRouting();
 app.UseCors("AllowWebClient");
 
 app.UseAuthentication();
+app.UseMiddleware<ReauthenticationMiddleware>();
 app.UseAuthorization();
 
 app.UseGovUkFrontend();

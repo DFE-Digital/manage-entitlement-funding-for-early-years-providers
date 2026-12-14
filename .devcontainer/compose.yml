@@ -7,6 +7,10 @@ services:
       - ..:/workspaces/manage-entitlement-funding-for-early-years-providers:cached
     command: sleep infinity
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ApiBaseUrl: https://localhost:7168
+      AllowedOrigins__0: https://localhost:7191
+      SSL_CERT_DIR: /home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:/workspaces/manage-entitlement-funding-for-early-years-providers/.devcontainer/certs
       ConnectionStrings__Funding: "Server=db;Database=Funding;User ID=sa;Password=${MSSQL_SA_PASSWORD:?Run sh .devcontainer/initialize.sh first};Encrypt=True;TrustServerCertificate=True"
     depends_on:
       db-init:
