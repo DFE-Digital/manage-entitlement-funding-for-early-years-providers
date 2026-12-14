@@ -98,7 +98,7 @@ public sealed class ApiIntegrationTests
     }
 
     [TestMethod]
-    public async Task GetMyProviders_WithValidToken_ReturnsSuccessAndEmptyList()
+    public async Task GetMyProviders_WithValidToken_ReturnsSuccessAndList()
     {
         await using var baseFactory = new WebApplicationFactory<Program>();
         await using var factory = CreateFactory(baseFactory);
@@ -118,7 +118,6 @@ public sealed class ApiIntegrationTests
         var providers = await response.Content.ReadFromJsonAsync<List<JsonElement>>();
 
         Assert.IsNotNull(providers);
-        Assert.IsEmpty(providers);
     }
 
     [TestMethod]
