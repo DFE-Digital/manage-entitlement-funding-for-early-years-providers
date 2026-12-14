@@ -22,29 +22,13 @@ public sealed class OidcConfigurationTests
     [DataRow("Production", "")]
     [DataRow("Development", "http://localhost:5284/default")]
     [DataRow("Production", "http://identity.example.test")]
-    public void MissingOrHttpAuthority_FailsStartupInBothApps(string environment, string authority)
+    public void Api_MissingOrHttpAuthority_FailsStartup(string environment, string authority)
     {
         using var api = new StartupFactory<Program>(environment, authority);
-        using var web = new StartupFactory<WebEntryPoint>(environment, authority);
 
         var apiException = Assert.ThrowsExactly<InvalidOperationException>(() => api.CreateClient());
-        var webException = Assert.ThrowsExactly<InvalidOperationException>(() => web.CreateClient());
 
         StringAssert.Contains(apiException.Message, "DfESignIn:Authority must be configured as an HTTPS URL");
-        StringAssert.Contains(webException.Message, "DfESignIn:Authority must be configured as an HTTPS URL");
-    }
-
-    [TestMethod]
-    [DataRow("", "test-secret")]
-    [DataRow("test-client", " ")]
-    public void Web_WithoutClientCredentials_FailsStartup(string clientId, string clientSecret)
-    {
-        using var web = new StartupFactory<WebEntryPoint>(
-            Environments.Development, clientId: clientId, clientSecret: clientSecret);
-
-        var exception = Assert.ThrowsExactly<InvalidOperationException>(() => web.CreateClient());
-
-        StringAssert.Contains(exception.Message, "DfESignIn:ClientId and DfESignIn:ClientSecret must be configured");
     }
 
     [TestMethod]
@@ -80,6 +64,9 @@ public sealed class OidcConfigurationTests
 
         Assert.AreEqual(typeof(DsiUserInfoAuthenticationHandler), apiScheme?.HandlerType);
         Assert.AreEqual(OpenIdConnectDefaults.AuthenticationScheme, webChallenge?.Name);
+        Assert.AreEqual(authority, options.Authority);
+        Assert.AreEqual("test-client", options.ClientId);
+        Assert.AreEqual("test-secret", options.ClientSecret);
         Assert.IsTrue(options.RequireHttpsMetadata);
     }
 

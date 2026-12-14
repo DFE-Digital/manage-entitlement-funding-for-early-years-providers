@@ -52,14 +52,6 @@ jobs:
             exit 1
           fi
 
-      - name: Check DfE Sign-in configuration
-        working-directory: .
-        run: |
-          if [[ -z "${TF_VAR_dfe_sign_in_client_id//[[:space:]]/}" ]] || [[ -z "${TF_VAR_dfe_sign_in_client_secret//[[:space:]]/}" ]]; then
-            echo "::error::Set DFE_SIGN_IN_CLIENT_ID and DFE_SIGN_IN_CLIENT_SECRET for a DfE Sign-in test client in the development GitHub environment."
-            exit 1
-          fi
-
       - name: Checkout deployment configuration
         uses: actions/checkout@v7
         with:

@@ -109,11 +109,6 @@ The mock certificate lasts one year; to renew it, remove
 `.devcontainer/certs/mock-oidc.crt` and `.devcontainer/certs/mock-oidc.p12`, then rebuild
 the container and trust the new public certificate.
 
-If your mock certificate was created with the subject `CN=localhost`, regenerate it using
-the same steps before switching to directory-based trust. New mock certificates use
-`CN=mock-oidc` to avoid conflicting with the .NET development certificate; their subject
-alternative names still cover `localhost`, `127.0.0.1` and `::1`.
-
 If updating an existing container, run **Dev Containers: Rebuild Container** to apply the
 HTTPS port forwarding and certificate-trust environment settings.
 

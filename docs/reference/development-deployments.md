@@ -121,7 +121,7 @@ and `DfESignIn__ClientSecret` to Web only. Client credentials are supplied throu
 the development GitHub environment. Each site's sign-in and post-logout callback
 URLs must be registered with the test client; registration is not automated by
 the deployment workflow. See the [deployment how-to](../how-to/deploy-development-sites.md).
-Missing OIDC configuration fails startup rather than enabling a fallback login.
+Terraform validates the OIDC authority and requires non-blank client credentials
 Both discovery and UserInfo require HTTPS in every environment.
 
 The client secret is sensitive Terraform state and App Service configuration.

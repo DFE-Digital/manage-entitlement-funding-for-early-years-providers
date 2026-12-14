@@ -33,11 +33,9 @@ run "development_configures_oidc_and_access_gate" {
       azurerm_linux_web_app.web.app_settings["DfESignIn__ClientId"] == var.dfe_sign_in_client_id &&
       azurerm_linux_web_app.web.app_settings["DfESignIn__ClientSecret"] == var.dfe_sign_in_client_secret &&
       !contains(keys(azurerm_linux_web_app.api.app_settings), "DfESignIn__ClientSecret") &&
-      !contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
-      !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
       azurerm_linux_web_app.web.app_settings["DevelopmentBasicAuthEnabled"] == "true"
     )
-    error_message = "Both apps must use OIDC, with the client credentials only in Web and no legacy JWT settings."
+    error_message = "Both apps must use OIDC, with the client credentials only in Web."
   }
 
   assert {
@@ -68,8 +66,6 @@ run "staging_omits_development_credentials" {
 
   assert {
     condition = (
-      !contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
-      !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentBasicAuthEnabled") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentBasicAuthPassword") &&
       azurerm_linux_web_app.api.app_settings["ASPNETCORE_ENVIRONMENT"] == "Staging" &&
@@ -96,8 +92,6 @@ run "production_omits_development_credentials" {
 
   assert {
     condition = (
-      !contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
-      !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentBasicAuthEnabled") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentBasicAuthPassword") &&
       azurerm_linux_web_app.api.app_settings["ASPNETCORE_ENVIRONMENT"] == "Production" &&

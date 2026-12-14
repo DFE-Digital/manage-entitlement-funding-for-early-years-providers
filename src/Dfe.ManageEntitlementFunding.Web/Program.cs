@@ -94,19 +94,6 @@ app.Run();
 
 static void ConfigureAuthentication(WebApplicationBuilder builder)
 {
-    var authority = builder.Configuration["DfESignIn:Authority"];
-    if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
-        || authorityUri.Scheme != Uri.UriSchemeHttps)
-    {
-        throw new InvalidOperationException("DfESignIn:Authority must be configured as an HTTPS URL.");
-    }
-
-    if (string.IsNullOrWhiteSpace(builder.Configuration["DfESignIn:ClientId"])
-        || string.IsNullOrWhiteSpace(builder.Configuration["DfESignIn:ClientSecret"]))
-    {
-        throw new InvalidOperationException("DfESignIn:ClientId and DfESignIn:ClientSecret must be configured.");
-    }
-
     builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -119,9 +106,9 @@ static void ConfigureAuthentication(WebApplicationBuilder builder)
     })
     .AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
     {
-        options.Authority = authority;
-        options.ClientId = builder.Configuration["DfESignIn:ClientId"];
-        options.ClientSecret = builder.Configuration["DfESignIn:ClientSecret"];
+        builder.Configuration
+            .GetSection("DfESignIn")
+            .Bind(options);
         options.ResponseType = "code";
 
         // For consistency with other services that use DfE Sign-in
