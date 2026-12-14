@@ -1,0 +1,31 @@
+@page
+@model Dfe.ManageEntitlementFunding.Web.Pages.NameOfChildModel
+
+@{
+    ViewData["Title"] = "Add Child";
+}
+
+<div class="govuk-grid-row">
+
+    <a href="/children" class="govuk-back-link">Back</a>
+
+    <form method="post">
+        <div class="govuk-form-group @(ViewData.ModelState.IsValid ? "" : "govuk-form-group--error")">
+            <h1 class="govuk-label-wrapper">
+                <label class="govuk-label govuk-label--l" for="child-name">
+                    What is the name of the child?
+                </label>
+            </h1>
+            <div id="child-name-hint" class="govuk-hint">
+                Full name
+            </div>
+            <input class="govuk-input" id="child-name" name="Name" type="text" aria-describedby="child-name-hint">
+        </div>
+
+        <button type="submit" class="govuk-button">
+            Add child
+        </button>
+
+    </form>
+
+</div>

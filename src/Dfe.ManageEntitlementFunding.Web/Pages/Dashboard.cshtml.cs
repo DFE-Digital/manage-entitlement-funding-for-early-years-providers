@@ -1,3 +1,4 @@
+using Dfe.ManageEntitlementFunding.Contracts.Providers;
 using Dfe.ManageEntitlementFunding.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -5,16 +6,16 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Dfe.ManageEntitlementFunding.Web.Pages;
 
-[Authorize] // Enforces authentication before loading this page
+[Authorize]
 public class DashboardModel(ProviderApiClient providerApiClient) : PageModel
 {
-    private readonly ProviderApiClient _providerApiClient = providerApiClient;
+    public IEnumerable<ProviderSummaryResponse>? Providers { get; set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var providers = await _providerApiClient.GetUserProvidersAsync();
+        Providers = await providerApiClient.GetUserProvidersAsync();
 
-        if (!providers.Any())
+        if (!Providers.Any())
         {
             return RedirectToPage("/UnlinkedAccountHolding");
         }
