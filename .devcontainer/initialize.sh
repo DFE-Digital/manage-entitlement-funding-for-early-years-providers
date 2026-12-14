@@ -18,7 +18,7 @@ if [ ! -f certs/mock-oidc.p12 ] || [ ! -f certs/mock-oidc.crt ]; then
     mkdir -p certs
     trap 'rm -f certs/mock-oidc.key certs/mock-oidc.p12.tmp' 0
     openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 \
-        -subj "/CN=localhost" \
+        -subj "/CN=mock-oidc" \
         -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" \
         -addext "basicConstraints=critical,CA:FALSE" \
         -addext "extendedKeyUsage=serverAuth" \
@@ -28,3 +28,5 @@ if [ ! -f certs/mock-oidc.p12 ] || [ ! -f certs/mock-oidc.crt ]; then
         -out certs/mock-oidc.p12.tmp -passout pass:
     mv certs/mock-oidc.p12.tmp certs/mock-oidc.p12
 fi
+
+openssl rehash certs

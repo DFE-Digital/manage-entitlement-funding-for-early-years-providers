@@ -80,18 +80,13 @@ open them in the browser using `https://localhost`.
 
 When using Docker Compose directly, run `sh .devcontainer/initialize.sh` first.
 
-## What the container sets up
+## What the devcontainer sets up
 
-On creation the container restores the solution, creates and trusts a development HTTPS
-certificate inside the container, and starts a local mock OpenID Connect
-provider. The web app uses it for the normal sign-in flow, and the API verifies the
-resulting access token through the mock provider's UserInfo endpoint. No DfE Sign-In
-account or credentials are needed for local development. The mock's issuer URL is
-`https://localhost:7284/default`; its health endpoint is <https://localhost:7284/isalive>.
-After changing the mock's port or port-forwarding configuration, run **Dev Containers:
-Rebuild Container** and restart the apps to apply the changes.
-The API connection string is
-supplied through the `ConnectionStrings__Funding` environment variable.
+On creation the devcontainer restores the solution, creates and trusts a development HTTPS
+certificate inside the container, and starts:
+
+- a local mock OpenID Connect provider. No DfE Sign-In account or credentials are needed for local development.
+- a containerised MSSQL instance
 
 SQL data lives in the SQL Server container's writable layer; no database volume is required.
 It survives stop/start but is lost when that container is removed or recreated. Rebuilding
@@ -105,25 +100,19 @@ is recreated on its own, re-run them with `just migrations update`; see the [mig
 
 ### Trust the HTTPS certificates
 
-The container configures `SSL_CERT_DIR` so the web app can trust the API's development
-certificate, and `SSL_CERT_FILE` so both apps trust the mock OIDC certificate.
-The browser on your host must also trust both certificates; trusting a separate
-certificate generated on the host is not sufficient.
+The container configures `SSL_CERT_DIR` with the .NET development, system and mock OIDC
+certificate directories so the web app can trust the API and both apps can trust the mock.
+The initialisation script runs `openssl rehash` to index the mock certificate for directory lookup.
+The browser on your host must also trust both certificates.
 
-Export the apps' public certificate:
-
-```shell
-dotnet dev-certs https --export-path /tmp/manage-entitlement-funding-dev-cert.crt --format PEM
-```
-
-Download that file and `.devcontainer/certs/mock-oidc.crt` using your editor, and import
-both into your host OS or browser's trusted certificate store. See the
-[.NET certificate trust guidance](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate)
-for platform-specific details. These are public certificates; do not export or share
-private keys or the `.p12` keystore. Repeat the relevant import if a certificate is
-regenerated. The mock certificate lasts one year; to renew it, remove
+The mock certificate lasts one year; to renew it, remove
 `.devcontainer/certs/mock-oidc.crt` and `.devcontainer/certs/mock-oidc.p12`, then rebuild
 the container and trust the new public certificate.
+
+If your mock certificate was created with the subject `CN=localhost`, regenerate it using
+the same steps before switching to directory-based trust. New mock certificates use
+`CN=mock-oidc` to avoid conflicting with the .NET development certificate; their subject
+alternative names still cover `localhost`, `127.0.0.1` and `::1`.
 
 If updating an existing container, run **Dev Containers: Rebuild Container** to apply the
 HTTPS port forwarding and certificate-trust environment settings.
@@ -150,8 +139,7 @@ organisation for that user.
 
 The API exposes `/health` for liveness (no dependency checks) and `/health/ready` for
 readiness. Readiness returns `200 Healthy` when EF Core can connect to the database,
-or `503 Unhealthy` otherwise, without exposing connection details.
-It does not create schema or apply migrations.
+or `503 Unhealthy` otherwise.
 
 ## Test and build
 
@@ -178,29 +166,3 @@ just db-shell -Q "SELECT name FROM sys.tables"
 - [Apply and manage database migrations](../how-to/migrations.md)
 - [Local development setup reference](../reference/local-development-setup.md) - working
   without the dev container, DfE Sign-In secrets and debugging
-
-The web app stores OIDC tokens in the authenticated session and forwards the access
-token to the API. The API discovers the identity provider's UserInfo endpoint from
-`Authority` to establish the user's identity and organisation; it does not accept
-the ID token as an API bearer credential. The local mock provides synthetic user
-and organisation details. The API does not require the client secret for UserInfo
-requests.
-
-Successful UserInfo responses are cached in memory per access-token hash for five
-minutes, without sliding expiration. A replacement access token requires a new
-lookup. This intentionally permits up to five minutes of delayed token expiry,
-revocation or organisation changes, since opaque access-token expiry cannot be
-checked locally. Invalid responses are not cached, and a DSI outage after a cache
-miss returns HTTP 503 rather than using stale authentication. Both local development
-and deployed environments use HTTPS for the identity provider.
-
-The solution has been set up to enable running of the API and Web projects in debug
-simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
-check that the drop-down list has selected *Launch Both (API + Web)*; then hitting
-F5 should do exactly that, using the same HTTPS ports. You may need to explicitly
-*build* the solution first. The certificate trust steps above apply to debugging too.
-
-There is no separate development login or locally generated API token. Deployed
-development sites use DfE Sign-in's test environment; only the identity-provider
-configuration differs from the local mock. Remove any obsolete
-`DevelopmentJwt:SigningKey` user secrets from earlier setups.

@@ -136,8 +136,6 @@ environment identifiers does not establish a staging or production deployment:
 their pipelines, real sign-in configuration, hosting and operational controls
 remain separate work.
 
-No environment provisions a development JWT signing key. Applying this change
-to an existing deployment removes the old signing-key resource and app settings.
 Development Basic Auth settings are omitted outside development, and its password
 is not required for those environments. Staging and production must supply their
 own appropriate OIDC authority and client credentials.

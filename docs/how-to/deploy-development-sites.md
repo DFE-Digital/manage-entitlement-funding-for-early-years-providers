@@ -40,9 +40,7 @@ security limits, see the [development deployment reference](../reference/develop
    tooling.
 
 3. Configure the client in DfE Sign-in's test environment. Deployments use
-   `https://test-oidc.signin.education.gov.uk`, not the local mock or the production
-   identity provider. The client must support the authorization-code flow and
-   the `openid`, `profile`, `email`, `organisation` and `offline_access` scopes.
+   `https://test-oidc.signin.education.gov.uk`.
 
 4. Register the exact URLs for **each** deployed Web app, including PR sites:
 
@@ -51,9 +49,10 @@ security limits, see the [development deployment reference](../reference/develop
 
    Development Web app names are `eyentitlementfunding-main-web` or
    `eyentitlementfunding-pr-<number>-web`. The workflow does not register these URLs
-   with DfE Sign-in. Arrange registration before testing sign-in on a new PR site;
-   do not assume wildcard redirect URLs are supported. Remove obsolete PR URLs
-   when their sites are deleted.
+   with DfE Sign-in.
+
+   Note: This would be required before tests are able to run against PR sites.
+   We need to evaluate a new methodology before setting up E2E testing per-PR.
 
 ## Deploy and verify a site
 
@@ -71,6 +70,8 @@ blank. Updating the GitHub secrets requires redeploying each affected site.
 
 Closing a PR removes an ephemeral PR instance. The site deployed from `main` is never
 torn down.
+
+Note: the verification steps will be replaced with automated E2E tests or smoke tests.
 
 ## Rotate the shared site password
 

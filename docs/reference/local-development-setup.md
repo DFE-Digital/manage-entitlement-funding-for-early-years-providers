@@ -23,6 +23,8 @@ database and the development secrets that the dev container otherwise supplies.
 - Node.js 24 LTS (which includes npm) - to build the documentation site
 - A SQL Server instance with a `Funding` database (see [Database](#database))
 - Optionally, [sqlcmd](https://github.com/microsoft/go-sqlcmd) for `just db-shell`
+- Access to configure your instance against DfE sign-in; or alternatively a mock OIDC
+  service as provided in the devcontainer.
 
 <details>
 <summary>Windows (PowerShell)</summary>
@@ -85,6 +87,11 @@ just --version
 just doctor
 ```
 
+## Authentication
+
+To provide authentication, use the DfE test instance (recommended) or configure
+a mock OIDC server such as that provided by the devcontainer.
+
 ## Database
 
 Provision a local SQL Server database named `Funding` and set the API's
@@ -106,15 +113,11 @@ Run these tasks from the repository root.
 
 ### Preparing to build
 
-Local development uses the HTTPS mock OIDC provider supplied by the dev
-container, through the same authentication flow as deployed instances. No
-development JWT signing key is needed.
-
 ```shell
 just init
 ```
 
-This command also trusts the development HTTPS certificate, which may require
+This command trusts the development HTTPS certificate, which may require
 confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 On Linux, trust is often only partial: `just init` prints a warning rather than failing. To
@@ -178,42 +181,3 @@ just doctor
 ```
 
 to check all dependencies have been installed.
-
-## Manual setup
-
-Outside the dev container, either provide an equivalent trusted HTTPS mock or
-configure a registered DfE Sign-in test client. For the Web project, use user
-secrets:
-
-```json
-{
-    "DfESignIn": {
-        "Authority": "https://test-oidc.signin.education.gov.uk",
-        "ClientId": "ClientId",
-        "ClientSecret": "ClientSecret"
-    }
-}
-```
-
-Replace the client ID and secret with the registered test client's credentials.
-Set the same `DfESignIn:Authority` in the API project's user secrets; the API does
-not need the client credentials. Register `https://localhost:7191/auth/cb` and
-`https://localhost:7191/signout-callback-oidc` as the sign-in and post-logout
-redirect URLs. Do not commit credentials.
-
-The solution has been set up to enable running of the API and Web projects in debug
-simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
-check that the drop-down list has selected *Launch Both (API + Web)*; then hitting
-F5 should do exactly that. You may need to explicitly *build* the solution first.
-You may also find you need to explicitly trust the HTTPS developer certificate. To
-do that, from the command prompt type:
-
-```cmd
-dotnet dev-certs https --trust
-```
-
-(...but see [ADR-0015](decisions/0015-containerisation-base-images.md) about an implication for containerisation security.)
-
-The legacy development login and symmetric signing-key authentication have been
-removed. Remove any obsolete `DevelopmentJwt:SigningKey` user secrets. Without
-OIDC configuration the apps fail startup; there is no fallback authentication mode.
