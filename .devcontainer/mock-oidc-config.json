@@ -1,4 +1,13 @@
 {
+  "httpServer": {
+    "type": "NettyWrapper",
+    "ssl": {
+      "keyPassword": "",
+      "keystoreFile": "/app/certs/mock-oidc.p12",
+      "keystoreType": "PKCS12",
+      "keystorePassword": ""
+    }
+  },
   "interactiveLogin": true,
   "tokenCallbacks": [
     {

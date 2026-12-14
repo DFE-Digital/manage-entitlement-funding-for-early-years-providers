@@ -159,8 +159,8 @@ public sealed class DsiUserInfoAuthenticationTests
         await using var factory = new ApiFactory(
             upstream,
             environment: Environments.Development,
-            authority: "http://localhost:8080/default",
-            userInfoEndpoint: "http://localhost:8080/default/userinfo");
+            authority: "http://localhost:5284/default",
+            userInfoEndpoint: "http://localhost:5284/default/userinfo");
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "mock-access-token");
 
@@ -176,7 +176,7 @@ public sealed class DsiUserInfoAuthenticationTests
         using var upstream = new UserInfoStub(_ => JsonResponse(UserInfo));
         await using var factory = new ApiFactory(
             upstream,
-            userInfoEndpoint: "http://localhost:8080/default/userinfo");
+            userInfoEndpoint: "http://localhost:5284/default/userinfo");
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "mock-access-token");
 
@@ -190,7 +190,7 @@ public sealed class DsiUserInfoAuthenticationTests
     public void HttpAuthorityOutsideDevelopment_FailsStartup()
     {
         using var upstream = new UserInfoStub(_ => JsonResponse(UserInfo));
-        using var factory = new ApiFactory(upstream, authority: "http://localhost:8080/default");
+        using var factory = new ApiFactory(upstream, authority: "http://localhost:5284/default");
 
         var exception = Assert.ThrowsExactly<InvalidOperationException>(() => factory.CreateClient());
 

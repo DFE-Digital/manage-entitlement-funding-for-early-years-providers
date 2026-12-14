@@ -10,7 +10,8 @@
       "cwd": "${workspaceFolder}/src/Dfe.ManageEntitlementFunding.Api",
       "stopAtEntry": false,
       "env": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "https://localhost:7168"
       }
     },
     {
@@ -27,6 +28,7 @@
       },
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "https://localhost:7191",
         "ApiBaseUrl": "https://localhost:7168"
       }
     }

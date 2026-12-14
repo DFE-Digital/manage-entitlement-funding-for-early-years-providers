@@ -63,7 +63,7 @@ public sealed class DevelopmentJwtConfigurationTests
         await using var web = new StartupFactory<WebLoginModel>(
             Environments.Development,
             SigningKey,
-            "http://localhost:8080/default");
+            "http://localhost:5284/default");
         using var client = web.CreateClient();
         using var response = await client.GetAsync("/DevLogin");
 

@@ -14,23 +14,30 @@
   },
   "containerEnv": {
     "ASPNETCORE_ENVIRONMENT": "Development",
-    "ApiBaseUrl": "http://localhost:5095",
-    "AllowedOrigins__0": "http://localhost:5286"
+    "ApiBaseUrl": "https://localhost:7168",
+    "AllowedOrigins__0": "https://localhost:7191",
+    "SSL_CERT_DIR": "/home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs",
+    "SSL_CERT_FILE": "/workspaces/manage-entitlement-funding-for-early-years-providers/.devcontainer/certs/mock-oidc.crt"
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
   "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "forwardPorts": [5286, 5095, 8080],
+  "forwardPorts": [7191, 7168, 7284],
   "portsAttributes": {
-    "5286": {
+    "7191": {
       "label": "Web app",
+      "protocol": "https",
+      "requireLocalPort": true,
       "onAutoForward": "openBrowser"
     },
-    "5095": {
+    "7168": {
       "label": "API",
+      "protocol": "https",
       "onAutoForward": "notify"
     },
-    "8080": {
+    "7284": {
       "label": "Mock OIDC",
+      "protocol": "https",
+      "requireLocalPort": true,
       "onAutoForward": "notify"
     }
   },

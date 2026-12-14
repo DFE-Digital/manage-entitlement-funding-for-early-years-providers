@@ -14,12 +14,14 @@ services:
 
   mock-oidc:
     image: ghcr.io/navikt/mock-oauth2-server:6.1.1
+    user: "${MOCK_OIDC_UID:?Run sh .devcontainer/initialize.sh first}"
     network_mode: service:devcontainer
     environment:
-      SERVER_PORT: "8080"
+      SERVER_PORT: "7284"
       JSON_CONFIG_PATH: /app/config.json
     volumes:
       - ./mock-oidc-config.json:/app/config.json:ro
+      - ./certs:/app/certs:ro
     healthcheck:
       test:
         [
@@ -27,8 +29,9 @@ services:
           "wget",
           "--no-verbose",
           "--tries=1",
+          "--ca-certificate=/app/certs/mock-oidc.crt",
           "--spider",
-          "http://localhost:8080/isalive",
+          "https://localhost:7284/isalive",
         ]
       interval: 2s
       timeout: 1s
