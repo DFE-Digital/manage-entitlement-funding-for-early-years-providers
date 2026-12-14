@@ -33,9 +33,27 @@ security limits, see the [development deployment reference](../reference/develop
    | `AZURE_TENANT_ID` | Tenant used for Azure deployment OIDC |
    | `AZURE_SUBSCRIPTION_ID` | Development subscription |
    | `DEVELOPMENT_BASIC_AUTH_PASSWORD` | Generated shared password of at least 32 characters |
+   | `DFE_SIGN_IN_CLIENT_ID` | Registered DfE Sign-in **test** client ID |
+   | `DFE_SIGN_IN_CLIENT_SECRET` | Client secret for that test client |
 
 2. Generate and distribute the site password using approved password-management
    tooling.
+
+3. Configure the client in DfE Sign-in's test environment. Deployments use
+   `https://test-oidc.signin.education.gov.uk`, not the local mock or the production
+   identity provider. The client must support the authorization-code flow and
+   the `openid`, `profile`, `email`, `organisation` and `offline_access` scopes.
+
+4. Register the exact URLs for **each** deployed Web app, including PR sites:
+
+   - Sign-in redirect: `https://<web-app-name>.azurewebsites.net/auth/cb`
+   - Post-logout redirect: `https://<web-app-name>.azurewebsites.net/signout-callback-oidc`
+
+   Development Web app names are `eyentitlementfunding-main-web` or
+   `eyentitlementfunding-pr-<number>-web`. The workflow does not register these URLs
+   with DfE Sign-in. Arrange registration before testing sign-in on a new PR site;
+   do not assume wildcard redirect URLs are supported. Remove obsolete PR URLs
+   when their sites are deleted.
 
 ## Deploy and verify a site
 
@@ -44,7 +62,12 @@ security limits, see the [development deployment reference](../reference/develop
    Updates to `main` deploy the persistent site.
 3. Once deployed, the workflow outputs the web url in the job summary.
 4. Access the web site and use HTTP basic auth for the initial gate.
-5. Afterwards, log in via application-level security (at time of writing, a mock DfE sign-in)
+5. Follow the application sign-in flow using a DfE Sign-in test account. Verify
+   that a linked test organisation is available, protected API-backed pages
+   load, and sign-out ends the application and identity-provider sessions.
+
+The workflow fails before Azure login if the client credentials are missing or
+blank. Updating the GitHub secrets requires redeploying each affected site.
 
 Closing a PR removes an ephemeral PR instance. The site deployed from `main` is never
 torn down.

@@ -94,9 +94,9 @@ is a separate decision.
 
 The Web app follows Accessing Childcare's
 [development Basic Auth approach](https://github.com/DFE-Digital/accessing-childcare-entitlement-checker/blob/main/src/Dfe.Acec.Web/DevelopmentExtensions.cs).
-The browser prompts for a username and password before the existing simulated
-application login. Any username is accepted; only the shared password is checked.
-This does not authenticate a real provider or replace future DfE Sign-In.
+The browser prompts for a username and password before the DfE Sign-in test
+login. Any username is accepted by the outer gate; only the shared password is
+checked. The gate does not establish the application's user identity.
 
 Terraform sets `DevelopmentBasicAuthEnabled=true` and supplies
 `DevelopmentBasicAuthPassword` through App Service settings. When enabled, a
@@ -107,7 +107,27 @@ Local development leaves it disabled by default.
 Share the password only through an approved
 channel and rotate it when team access changes or disclosure is suspected.
 
-## Environment and signing-key safeguards
+## Identity-provider configuration
+
+Deployed development sites use DfE Sign-in's test environment at
+`https://test-oidc.signin.education.gov.uk`. Local development uses the HTTPS mock
+OIDC provider. Both use the same authentication implementation: OIDC sign-in and
+an application cookie in Web, access-token forwarding to the API, and UserInfo
+verification in the API. There is no direct simulated login or application-issued
+development JWT.
+
+Terraform supplies `DfESignIn__Authority` to both apps, and `DfESignIn__ClientId`
+and `DfESignIn__ClientSecret` to Web only. Client credentials are supplied through
+the development GitHub environment. Each site's sign-in and post-logout callback
+URLs must be registered with the test client; registration is not automated by
+the deployment workflow. See the [deployment how-to](../how-to/deploy-development-sites.md).
+Missing OIDC configuration fails startup rather than enabling a fallback login.
+Both discovery and UserInfo require HTTPS in every environment.
+
+The client secret is sensitive Terraform state and App Service configuration.
+Restrict access to state and plan files, and never print the secret in logs.
+
+## Environment safeguards
 
 Terraform accepts `development`, `staging` and `production`, mapping them to the
 ASP.NET Core environments `Development`, `Staging` and `Production`. The existing
@@ -116,11 +136,11 @@ environment identifiers does not establish a staging or production deployment:
 their pipelines, real sign-in configuration, hosting and operational controls
 remain separate work.
 
-Only development creates the `random_password.development_jwt_signing_key`
-resource and injects `DevelopmentJwt__SigningKey` into either app. Staging and
-production omit both the resource and the setting. Development Basic Auth
-settings are also omitted outside development, and its password is not required
-for those environments.
+No environment provisions a development JWT signing key. Applying this change
+to an existing deployment removes the old signing-key resource and app settings.
+Development Basic Auth settings are omitted outside development, and its password
+is not required for those environments. Staging and production must supply their
+own appropriate OIDC authority and client credentials.
 
 ## Credentials and state
 
@@ -131,14 +151,10 @@ The workflow passes the shared site password as the sensitive Terraform variable
 `development_basic_auth_password`, validates it before Azure login, and never
 outputs it.
 
-There is also a shared key used for communication between the web app and the api.
-This signing key is generated separately for each development
-deployment; and is unrelated to the browser's Basic Auth password.
-
 ## API and deployment access
 
-The API is not protected by the browser's Basic Auth header. In development it
-retains the existing signed development JWT validation. Its App Service ingress rules allow
+The API is not protected by the browser's Basic Auth header. It authenticates
+forwarded DfE Sign-in access tokens through UserInfo. Its App Service ingress rules allow
 the Web app's full possible outbound IPv4 pool and deny other callers. The
 current outbound list alone did not cover the observed source address in a
 development deployment. These addresses

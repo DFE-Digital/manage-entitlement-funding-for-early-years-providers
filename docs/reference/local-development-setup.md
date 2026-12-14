@@ -106,19 +106,12 @@ Run these tasks from the repository root.
 
 ### Preparing to build
 
-Running the apps in a dev environment requires setting up a key to enable local
-development authentication without relying on DfE Sign-In. This authentication
-mechanism is disabled outside the development environment.
-
-To do this, run the below command; which works in PowerShell, Bash, and Zsh and
-uses `node` to generate a key without it entering shell history.
-
-> [!WARNING]
-> User secrets are local development storage, not encrypted storage; if passing a
-> custom key do not use a production key or commit it to source control.
+Local development uses the HTTPS mock OIDC provider supplied by the dev
+container, through the same authentication flow as deployed instances. No
+development JWT signing key is needed.
 
 ```shell
-just init "$(node -p "require('node:crypto').randomBytes(32).toString('base64')")"
+just init
 ```
 
 This command also trusts the development HTTPS certificate, which may require
@@ -188,21 +181,25 @@ to check all dependencies have been installed.
 
 ## Manual setup
 
-For the two projects `Dfe.ManageEntitlementFunding.Web.csproj` and
-`Dfe.ManageEntitlementFunding.Api.csproj`, manage user secrets and enter the following:
+Outside the dev container, either provide an equivalent trusted HTTPS mock or
+configure a registered DfE Sign-in test client. For the Web project, use user
+secrets:
 
 ```json
 {
     "DfESignIn": {
-        "Authority": "https://Auth",
+        "Authority": "https://test-oidc.signin.education.gov.uk",
         "ClientId": "ClientId",
         "ClientSecret": "ClientSecret"
     }
 }
 ```
 
-Obviously, you will replace the values with the correct URI, client ID and client
-secrets for DfE Sign-In.
+Replace the client ID and secret with the registered test client's credentials.
+Set the same `DfESignIn:Authority` in the API project's user secrets; the API does
+not need the client credentials. Register `https://localhost:7191/auth/cb` and
+`https://localhost:7191/signout-callback-oidc` as the sign-in and post-logout
+redirect URLs. Do not commit credentials.
 
 The solution has been set up to enable running of the API and Web projects in debug
 simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
@@ -217,34 +214,6 @@ dotnet dev-certs https --trust
 
 (...but see [ADR-0015](decisions/0015-containerisation-base-images.md) about an implication for containerisation security.)
 
-Also, in development only, it is possible to set up a symmetric signing key for dummy tokens to avoid having to rely
-on DfE Sign-In. This key should live in your project's secrets.
-
-To generate the key, from a Terminal:
-
-```shell
-[Convert]::ToBase64String(
-  [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-)
-```
-
-The output will be a string of characters. Copy this.
-
-To add this to user secrets in the API project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Api
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-And to add it to user secrets in the Web project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Web
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-This will set the secret ready to be used for local authentication in development, the development
-authentication mechanism is explicitly disabled outside the development environment.
+The legacy development login and symmetric signing-key authentication have been
+removed. Remove any obsolete `DevelopmentJwt:SigningKey` user secrets. Without
+OIDC configuration the apps fail startup; there is no fallback authentication mode.

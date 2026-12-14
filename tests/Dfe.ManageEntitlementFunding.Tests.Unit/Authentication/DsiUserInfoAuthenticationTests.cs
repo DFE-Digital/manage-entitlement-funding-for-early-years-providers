@@ -153,14 +153,14 @@ public sealed class DsiUserInfoAuthenticationTests
     }
 
     [TestMethod]
-    public async Task DevelopmentLoopbackHttpAuthorityAndUserInfo_AreAllowed()
+    public async Task DevelopmentHttpsMockAuthorityAndUserInfo_AreAllowed()
     {
         using var upstream = new UserInfoStub(_ => JsonResponse(UserInfo));
         await using var factory = new ApiFactory(
             upstream,
             environment: Environments.Development,
-            authority: "http://localhost:5284/default",
-            userInfoEndpoint: "http://localhost:5284/default/userinfo");
+            authority: "https://localhost:7284/default",
+            userInfoEndpoint: "https://localhost:7284/default/userinfo");
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "mock-access-token");
 
@@ -171,11 +171,14 @@ public sealed class DsiUserInfoAuthenticationTests
     }
 
     [TestMethod]
-    public async Task ProductionHttpUserInfo_IsRejected()
+    [DataRow("Development")]
+    [DataRow("Production")]
+    public async Task HttpUserInfo_IsRejectedInEveryEnvironment(string environment)
     {
         using var upstream = new UserInfoStub(_ => JsonResponse(UserInfo));
         await using var factory = new ApiFactory(
             upstream,
+            environment: environment,
             userInfoEndpoint: "http://localhost:5284/default/userinfo");
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "mock-access-token");
@@ -184,17 +187,6 @@ public sealed class DsiUserInfoAuthenticationTests
 
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.AreEqual(0, upstream.Calls);
-    }
-
-    [TestMethod]
-    public void HttpAuthorityOutsideDevelopment_FailsStartup()
-    {
-        using var upstream = new UserInfoStub(_ => JsonResponse(UserInfo));
-        using var factory = new ApiFactory(upstream, authority: "http://localhost:5284/default");
-
-        var exception = Assert.ThrowsExactly<InvalidOperationException>(() => factory.CreateClient());
-
-        StringAssert.Contains(exception.Message, "must be configured as an HTTPS URL");
     }
 
     private static HttpResponseMessage JsonResponse(string json) => new(HttpStatusCode.OK)
@@ -227,7 +219,6 @@ public sealed class DsiUserInfoAuthenticationTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
-                    ["DevelopmentJwt:SigningKey"] = null,
                     ["DfESignIn:Authority"] = authority,
                     ["ConnectionStrings:Funding"] = "Server=localhost;Database=Funding;Integrated Security=true;TrustServerCertificate=true"
                 }));

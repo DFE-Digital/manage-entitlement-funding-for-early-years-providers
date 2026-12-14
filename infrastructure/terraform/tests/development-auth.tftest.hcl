@@ -2,11 +2,14 @@ mock_provider "azurerm" {}
 mock_provider "random" {}
 
 variables {
-  deployment          = "main"
-  resource_group_name = "deployment-auth-tests"
+  deployment                = "main"
+  resource_group_name       = "deployment-auth-tests"
+  dfe_sign_in_authority     = "https://test-oidc.signin.education.gov.uk"
+  dfe_sign_in_client_id     = "test-client"
+  dfe_sign_in_client_secret = "test-only-client-secret"
 }
 
-run "development_creates_key_and_settings" {
+run "development_configures_oidc_and_access_gate" {
   command = plan
 
   override_resource {
@@ -25,12 +28,16 @@ run "development_creates_key_and_settings" {
 
   assert {
     condition = (
-      length(random_password.development_jwt_signing_key) == 1 &&
-      contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
-      contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
+      azurerm_linux_web_app.api.app_settings["DfESignIn__Authority"] == var.dfe_sign_in_authority &&
+      azurerm_linux_web_app.web.app_settings["DfESignIn__Authority"] == var.dfe_sign_in_authority &&
+      azurerm_linux_web_app.web.app_settings["DfESignIn__ClientId"] == var.dfe_sign_in_client_id &&
+      azurerm_linux_web_app.web.app_settings["DfESignIn__ClientSecret"] == var.dfe_sign_in_client_secret &&
+      !contains(keys(azurerm_linux_web_app.api.app_settings), "DfESignIn__ClientSecret") &&
+      !contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
+      !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
       azurerm_linux_web_app.web.app_settings["DevelopmentBasicAuthEnabled"] == "true"
     )
-    error_message = "Development must provision the signing key and configure the development authentication gates."
+    error_message = "Both apps must use OIDC, with the client credentials only in Web and no legacy JWT settings."
   }
 
   assert {
@@ -61,7 +68,6 @@ run "staging_omits_development_credentials" {
 
   assert {
     condition = (
-      length(random_password.development_jwt_signing_key) == 0 &&
       !contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentBasicAuthEnabled") &&
@@ -90,7 +96,6 @@ run "production_omits_development_credentials" {
 
   assert {
     condition = (
-      length(random_password.development_jwt_signing_key) == 0 &&
       !contains(keys(azurerm_linux_web_app.api.app_settings), "DevelopmentJwt__SigningKey") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentJwt__SigningKey") &&
       !contains(keys(azurerm_linux_web_app.web.app_settings), "DevelopmentBasicAuthEnabled") &&
@@ -108,4 +113,37 @@ run "production_omits_development_credentials" {
     )
     error_message = "Production must omit both development-only API health-check settings."
   }
+}
+
+run "blank_client_id_is_rejected" {
+  command = plan
+
+  variables {
+    environment           = "staging"
+    dfe_sign_in_client_id = " "
+  }
+
+  expect_failures = [var.dfe_sign_in_client_id]
+}
+
+run "blank_client_secret_is_rejected" {
+  command = plan
+
+  variables {
+    environment               = "staging"
+    dfe_sign_in_client_secret = " "
+  }
+
+  expect_failures = [var.dfe_sign_in_client_secret]
+}
+
+run "http_authority_is_rejected" {
+  command = plan
+
+  variables {
+    environment           = "staging"
+    dfe_sign_in_authority = "http://identity.example.test"
+  }
+
+  expect_failures = [var.dfe_sign_in_authority]
 }

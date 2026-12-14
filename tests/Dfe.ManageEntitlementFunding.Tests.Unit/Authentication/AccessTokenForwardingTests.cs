@@ -20,7 +20,9 @@ namespace Dfe.ManageEntitlementFunding.Tests.Unit.Authentication;
 public sealed class AccessTokenForwardingTests
 {
     [TestMethod]
-    public async Task DsiRequest_ForwardsManagedAccessTokenInsteadOfIdentityToken()
+    [DataRow("Development")]
+    [DataRow("Production")]
+    public async Task DsiRequest_ForwardsManagedAccessTokenInsteadOfIdentityToken(string environment)
     {
         var manager = new TokenManagerStub(TokenResult.Success(new UserToken
         {
@@ -37,7 +39,7 @@ public sealed class AccessTokenForwardingTests
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "dsi-user")], "Cookies"))
         };
         using var downstream = new ApiStub();
-        using var handler = CreateHandler(context, downstream);
+        using var handler = CreateHandler(context, downstream, environment);
         using var client = new HttpClient(handler, disposeHandler: false);
 
         using var response = await client.GetAsync("https://api.example.test/api/providers/my-providers");
@@ -67,17 +69,30 @@ public sealed class AccessTokenForwardingTests
         Assert.AreEqual(0, downstream.Calls);
     }
 
-    private static AuthHandler CreateHandler(HttpContext context, ApiStub downstream) => new(
-        new HttpContextAccessor { HttpContext = context },
-        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["DfESignIn:Authority"] = "https://identity.example.test"
-        }).Build(),
-        new TestEnvironment(),
-        NullLogger<AuthHandler>.Instance)
+    [TestMethod]
+    [DataRow("Development")]
+    [DataRow("Production")]
+    public async Task MissingUserSession_DoesNotSendApiRequest(string environment)
     {
-        InnerHandler = downstream
-    };
+        using var downstream = new ApiStub();
+        using var handler = CreateHandler(new DefaultHttpContext(), downstream, environment);
+        using var client = new HttpClient(handler, disposeHandler: false);
+
+        await Assert.ThrowsExactlyAsync<AuthenticationFailureException>(() =>
+            client.GetAsync("https://api.example.test/api/providers/my-providers"));
+
+        Assert.AreEqual(0, downstream.Calls);
+    }
+
+    private static AuthHandler CreateHandler(
+        HttpContext context, ApiStub downstream, string environment = "Production") => new(
+        new HttpContextAccessor { HttpContext = context },
+        new ConfigurationBuilder().Build(),
+        new TestEnvironment { EnvironmentName = environment },
+        NullLogger<AuthHandler>.Instance)
+        {
+            InnerHandler = downstream
+        };
 
     private sealed class TokenManagerStub(TokenResult<UserToken> result) : IUserTokenManager
     {

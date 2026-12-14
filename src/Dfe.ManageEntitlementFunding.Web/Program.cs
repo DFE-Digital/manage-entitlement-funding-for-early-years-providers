@@ -1,17 +1,12 @@
 using Dfe.ManageEntitlementFunding.Web;
 using Dfe.ManageEntitlementFunding.Web.Services;
-using GovUk.Frontend.AspNetCore;
 using Duende.AccessTokenManagement.OpenIdConnect;
+using GovUk.Frontend.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 var builder = WebApplication.CreateBuilder(args);
-
-if (!builder.Environment.IsDevelopment() && builder.Configuration["DevelopmentJwt:SigningKey"] is not null)
-{
-    throw new InvalidOperationException("DevelopmentJwt:SigningKey must not be configured outside Development.");
-}
 
 ConfigureAuthentication(builder);
 
@@ -100,52 +95,46 @@ app.Run();
 static void ConfigureAuthentication(WebApplicationBuilder builder)
 {
     var authority = builder.Configuration["DfESignIn:Authority"];
-    var isDsiConfigured = !string.IsNullOrEmpty(authority);
-    var isDevelopmentLoopbackAuthority = builder.Environment.IsDevelopment()
-        && Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
-        && authorityUri.Scheme == Uri.UriSchemeHttp
-        && authorityUri.IsLoopback;
-
-    if (!isDsiConfigured && !builder.Environment.IsDevelopment())
+    if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
+        || authorityUri.Scheme != Uri.UriSchemeHttps)
     {
-        throw new ApplicationException("DfE Sign-In must be configured for non-development environments.");
+        throw new InvalidOperationException("DfESignIn:Authority must be configured as an HTTPS URL.");
     }
 
-    var authBuilder = builder.Services.AddAuthentication(options =>
+    if (string.IsNullOrWhiteSpace(builder.Configuration["DfESignIn:ClientId"])
+        || string.IsNullOrWhiteSpace(builder.Configuration["DfESignIn:ClientSecret"]))
+    {
+        throw new InvalidOperationException("DfESignIn:ClientId and DfESignIn:ClientSecret must be configured.");
+    }
+
+    builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = isDsiConfigured
-        ? OpenIdConnectDefaults.AuthenticationScheme
-        : CookieAuthenticationDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     })
     .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
     {
-        options.LoginPath = isDsiConfigured ? "/Dashboard" : "/DevLogin";
+        options.LoginPath = "/Dashboard";
         options.AccessDeniedPath = "/UnlinkedAccountHolding"; // holding page for unlinked user identities
+    })
+    .AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
+    {
+        options.Authority = authority;
+        options.ClientId = builder.Configuration["DfESignIn:ClientId"];
+        options.ClientSecret = builder.Configuration["DfESignIn:ClientSecret"];
+        options.ResponseType = "code";
+
+        // For consistency with other services that use DfE Sign-in
+        options.CallbackPath = "/auth/cb";
+
+        options.SaveTokens = true; // saves access_token in authentication session
+        options.Scope.Add("openid");
+        options.Scope.Add("profile");
+        options.Scope.Add("email");
+        options.Scope.Add("organisation");
+        options.Scope.Add("offline_access"); // required for a refresh token
     });
 
-    if (isDsiConfigured)
-    {
-        authBuilder.AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
-        {
-            options.Authority = authority;
-            options.RequireHttpsMetadata = !isDevelopmentLoopbackAuthority;
-            options.ClientId = builder.Configuration["DfESignIn:ClientId"];
-            options.ClientSecret = builder.Configuration["DfESignIn:ClientSecret"];
-            options.ResponseType = "code";
-
-            // For consistency with other services that use DfE Sign-in
-            options.CallbackPath = "/auth/cb";
-
-            options.SaveTokens = true; // saves access_token in authentication session
-            options.Scope.Add("openid");
-            options.Scope.Add("profile");
-            options.Scope.Add("email");
-            options.Scope.Add("organisation");
-            options.Scope.Add("offline_access"); // required for a refresh token
-        });
-
-        // Refreshes the saved access token using the refresh token when it nears expiry
-        builder.Services.AddOpenIdConnectAccessTokenManagement();
-    }
+    // Refreshes the saved access token using the refresh token when it nears expiry
+    builder.Services.AddOpenIdConnectAccessTokenManagement();
 }

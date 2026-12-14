@@ -200,34 +200,7 @@ check that the drop-down list has selected *Launch Both (API + Web)*; then hitti
 F5 should do exactly that, using the same HTTPS ports. You may need to explicitly
 *build* the solution first. The certificate trust steps above apply to debugging too.
 
-Also, in developmnent only, it is possible to set up a symmetric signing key for dummy tokens to avoid having to rely
-on DfE Sign-In. This key should live in your project's secrets.
-
-To generate the key, from a Terminal:
-
-```shell
-[Convert]::ToBase64String(
-  [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-)
-```
-
-The output will be a string of characters. Copy this.
-
-To add this to user secrets in the API project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Api
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-And to add it to user secrets in the Web project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Web
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-This will set the secret ready to be used for local authentication in development, the development
-authentication mechanism is explicitly disabled outside the development environment.
+There is no separate development login or locally generated API token. Deployed
+development sites use DfE Sign-in's test environment; only the identity-provider
+configuration differs from the local mock. Remove any obsolete
+`DevelopmentJwt:SigningKey` user secrets from earlier setups.
