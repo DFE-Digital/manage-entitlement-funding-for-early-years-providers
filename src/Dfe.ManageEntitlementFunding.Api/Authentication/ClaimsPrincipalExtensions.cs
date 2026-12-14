@@ -24,7 +24,7 @@ namespace Dfe.ManageEntitlementFunding.Api.Authentication
             {
                 try
                 {
-                    var organisation = JsonSerializer.Deserialize<DsiOrganisation>(claim.Value, JsonOptions);
+                    var organisation = JsonSerializer.Deserialize<DsiOrganisation>(claim.Value, _jsonOptions);
 
                     if (organisation is { Id: var id } && id != Guid.Empty)
                     {
@@ -40,7 +40,7 @@ namespace Dfe.ManageEntitlementFunding.Api.Authentication
             return providers;
         }
 
-        private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+        private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
         private sealed record DsiOrganisation(Guid Id, string? Name, string? Urn);
     }
