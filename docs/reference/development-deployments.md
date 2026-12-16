@@ -181,7 +181,7 @@ changes, revisit both the URL and these ingress rules.
 
 ## Pipeline trust and teardown
 
-The `ci.yml` entry point calls reusable validation and deployment workflows.
+The `workflow-ci.yml` entry point calls reusable validation and deployment workflows.
 Documentation has a separate `workflow-docs.yml` workflow. See the
 [continuous integration reference](continuous-integration.md) for workflow triggers
 and branch-protection checks.
