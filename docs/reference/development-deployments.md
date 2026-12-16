@@ -181,14 +181,15 @@ changes, revisit both the URL and these ingress rules.
 
 ## Pipeline trust and teardown
 
-The `workflow-pr.yml` and `workflow-main-release.yml` entry points call reusable
-validation and deployment workflows. Documentation has a separate
-`workflow-docs.yml` workflow.
+The `ci.yml` entry point calls reusable validation and deployment workflows.
+Documentation has a separate `workflow-docs.yml` workflow. See the
+[continuous integration reference](continuous-integration.md) for workflow triggers
+and branch-protection checks.
 Application deployment waits for repository lint, application tests, security
 scanning and infrastructure validation to pass. Every PR runs these checks, including
 documentation-only PRs. Documentation-only pushes skip application deployment.
-Pushes to `release/**` containing code changes run checks but only record a release
-deployment placeholder; they do not deploy to development.
+Pushes to `main` deploy to the main instance; eligible PRs deploy to their
+`pr-<number>` instance. There is no release deployment workflow.
 
 Only trusted same-repository, non-draft PRs deploy automatically. Fork PRs do not.
 
