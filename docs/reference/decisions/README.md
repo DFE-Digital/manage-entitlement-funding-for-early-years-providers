@@ -38,6 +38,7 @@ There is an [ADR template](0000-template.md) that can be copied.
 * [ADR-0023: Use Entity Framework Core for persistence and migrations](0023-entity-framework-core.md)
 * [ADR-0024: Public Ingress and Application Delivery Service](0024-public-ingress-and-application-delivery-service.md)
 * [ADR-0025: Frontend for GDS elements](0025-frontend-for-gds-elements.md)
+* [ADR-0026: Automated transfer of headcount data to local authorities](0026-automated-headcount-transfer.md)
 
 ## When to create an ADR
 
