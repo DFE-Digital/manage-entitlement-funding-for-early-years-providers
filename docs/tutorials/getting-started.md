@@ -19,7 +19,7 @@ you do not need to install them on your machine. To work without the dev contain
 - Clone the repository. The solution file is in the repository root.
 - [Docker](https://docs.docker.com/get-docker/) (or a compatible engine) on the host.
   SQL Server needs a host that is able to run x86-64 Docker containers and at least 2 GB of memory.
-- A POSIX shell (`sh`) and OpenSSL on the host. Windows developers should use
+- A POSIX shell (`sh`) and OpenSSL 1.1.1 or later on the host. Windows developers should use
   [WSL](https://learn.microsoft.com/windows/wsl/install): clone the repository inside the WSL
   filesystem and open it from there (for example with VS Code's WSL integration), with Docker
   available in WSL.
@@ -27,6 +27,9 @@ you do not need to install them on your machine. To work without the dev contain
   generates a random SQL Server password in the ignored `.devcontainer/.env` file. Later
   starts reuse that file. Do not commit it or delete it while reusing an existing SQL Server
   container.
+- The same hook generates a localhost certificate and private keystore for the mock OIDC
+  server in the ignored `.devcontainer/certs/` directory. Keep these files local; never
+  commit or share the private keystore.
 
 ## Open the dev container
 
@@ -41,7 +44,9 @@ Choose one of the following.
 
 The recommended extensions (C#, C# Dev Kit, GitHub Actions, HashiCorp Terraform, Red Hat
 XML and YAML, markdownlint) are installed in the container automatically. VS Code forwards
-ports 5286 (web) and 5095 (API) to your host.
+ports 7191 (web), 7168 (API) and 7284 (mock OIDC), all using HTTPS, to your host.
+Keep host ports 7191 and 7284 free rather than forwarding them to different local
+ports, so browser redirects use the same URLs as the apps.
 
 ### JetBrains Rider
 
@@ -52,7 +57,8 @@ ports 5286 (web) and 5095 (API) to your host.
 
 Dev container support in Rider is version dependent; see the
 [JetBrains documentation](https://www.jetbrains.com/help/rider/Dev_Containers.html) for
-requirements. Forward ports 5286 and 5095 in Rider if they are not forwarded automatically.
+requirements. Forward ports 7191, 7168 and 7284 in Rider if they are not forwarded automatically.
+Keep the web and mock ports unchanged on the host.
 
 ### Dev Container CLI (`npx`)
 
@@ -68,15 +74,19 @@ development container. `exec` opens a shell inside the container.
 The CLI does not forward ports, and the SQL Server and app ports are not published on the
 host, so to open the apps in a browser on the host publish the ports yourself,
 for example by adding a `ports` entry to `.devcontainer/compose.yml` in a local,
-uncommitted change.
+uncommitted change. Published Docker ports also require changing the apps' HTTPS
+launch-profile bind addresses from `localhost` to `0.0.0.0` locally; continue to
+open them in the browser using `https://localhost`.
 
 When using Docker Compose directly, run `sh .devcontainer/initialize.sh` first.
 
-## What the container sets up
+## What the devcontainer sets up
 
-On creation the container restores the solution and creates a local development signing
-key for both apps, so you can sign in without DfE Sign-In. The API connection string is
-supplied through the `ConnectionStrings__Funding` environment variable.
+On creation the devcontainer restores the solution, creates and trusts a development HTTPS
+certificate inside the container, and starts:
+
+- a local mock OpenID Connect provider. No DfE Sign-In account or credentials are needed for local development.
+- a containerised MSSQL instance
 
 SQL data lives in the SQL Server container's writable layer; no database volume is required.
 It survives stop/start but is lost when that container is removed or recreated. Rebuilding
@@ -88,22 +98,43 @@ is recreated on its own, re-run them with `just migrations update`; see the [mig
 
 ## Run the apps
 
+### Trust the HTTPS certificates
+
+The container configures `SSL_CERT_DIR` with the .NET development, system and mock OIDC
+certificate directories so the web app can trust the API and both apps can trust the mock.
+The initialisation script runs `openssl rehash` to index the mock certificate for directory lookup.
+The browser on your host must also trust both certificates.
+
+The mock certificate lasts one year; to renew it, remove
+`.devcontainer/certs/mock-oidc.crt` and `.devcontainer/certs/mock-oidc.p12`, then rebuild
+the container and trust the new public certificate.
+
+If updating an existing container, run **Dev Containers: Rebuild Container** to apply the
+HTTPS port forwarding and certificate-trust environment settings.
+
+### Start the API and web app
+
 Start the API and web app in separate terminals inside the container, from the repository root:
 
 ```shell
-ASPNETCORE_URLS=http://0.0.0.0:5095 dotnet run --no-launch-profile --project src/Dfe.ManageEntitlementFunding.Api
+just run Api
 ```
 
 ```shell
-ASPNETCORE_URLS=http://0.0.0.0:5286 dotnet run --no-launch-profile --project src/Dfe.ManageEntitlementFunding.Web
+just run Web
 ```
 
-Open <http://localhost:5286> to use the web app.
+The apps use HTTPS only: web on port 7191 and API on port 7168. `just run` is equivalent
+to `just run Web`, which enables hot reload. The separate mock identity provider
+also uses HTTPS, on port 7284. No HTTP listeners are configured.
+
+Open <https://localhost:7191> to use the web app. At the mock sign-in page, enter a
+username to create a local development session; the mock supplies a fixed synthetic
+organisation for that user.
 
 The API exposes `/health` for liveness (no dependency checks) and `/health/ready` for
 readiness. Readiness returns `200 Healthy` when EF Core can connect to the database,
-or `503 Unhealthy` otherwise, without exposing connection details.
-It does not create schema or apply migrations.
+or `503 Unhealthy` otherwise.
 
 ## Test and build
 

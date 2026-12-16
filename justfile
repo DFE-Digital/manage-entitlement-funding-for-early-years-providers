@@ -7,9 +7,7 @@ mod migrations
 restore:
     dotnet restore Dfe.ManageEntitlementFunding.slnx
 
-init signing_key: restore && trust-dev-cert
-    @dotnet user-secrets set "DevelopmentJwt:SigningKey" "{{signing_key}}" --project src/Dfe.ManageEntitlementFunding.Api
-    @dotnet user-secrets set "DevelopmentJwt:SigningKey" "{{signing_key}}" --project src/Dfe.ManageEntitlementFunding.Web
+init: restore && trust-dev-cert
 
 # On Linux, dev-certs exits 4 when the certificate is only trusted by some
 # clients (e.g. SSL_CERT_DIR not configured); treat that as a warning.

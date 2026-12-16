@@ -40,6 +40,8 @@ jobs:
       DEPLOYMENT: ${{ inputs.deployment }}
       TF_VAR_deployment: ${{ inputs.deployment }}
       TF_VAR_development_basic_auth_password: ${{ secrets.DEVELOPMENT_BASIC_AUTH_PASSWORD }}
+      TF_VAR_dfe_sign_in_client_id: ${{ secrets.DFE_SIGN_IN_CLIENT_ID }}
+      TF_VAR_dfe_sign_in_client_secret: ${{ secrets.DFE_SIGN_IN_CLIENT_SECRET }}
 
     steps:
       - name: Check development access password
@@ -153,6 +155,7 @@ jobs:
         env:
           TF_DIR: infrastructure/terraform
           WORKER_IP: ${{ steps.runner-ip.outputs.address }}
+          DfESignIn__Authority: https://test-oidc.signin.education.gov.uk
         run: |
           RG_NAME=$(terraform -chdir="$TF_DIR" output -raw resource_group_name)
           SQL_SERVER=$(terraform -chdir="$TF_DIR" output -raw sql_server_name)

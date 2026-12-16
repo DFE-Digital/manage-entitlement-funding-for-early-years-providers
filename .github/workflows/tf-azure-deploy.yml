@@ -53,6 +53,9 @@ jobs:
       - name: Terraform Validate
         run: terraform validate
 
+      - name: Test infrastructure
+        run: terraform test
+
   deploy:
     name: Deploy to development
     needs: validate

@@ -9,10 +9,6 @@ locals {
     production  = "Production"
   }[var.environment]
 
-  development_jwt_settings = local.is_development ? {
-    DevelopmentJwt__SigningKey = random_password.development_jwt_signing_key[0].result
-  } : {}
-
   tags = {
     Environment = var.environment
     Deployment  = var.deployment
@@ -25,17 +21,6 @@ resource "azurerm_resource_group" "application" {
   name     = var.resource_group_name
   location = var.location
   tags     = local.tags
-}
-
-resource "random_password" "development_jwt_signing_key" {
-  count   = local.is_development ? 1 : 0
-  length  = 48
-  special = false
-}
-
-moved {
-  from = random_password.development_jwt_signing_key
-  to   = random_password.development_jwt_signing_key[0]
 }
 
 resource "azurerm_service_plan" "application" {
@@ -83,10 +68,11 @@ resource "azurerm_linux_web_app" "api" {
     }
   }
 
-  app_settings = merge({
+  app_settings = {
     ASPNETCORE_ENVIRONMENT     = local.aspnetcore_environment
+    DfESignIn__Authority       = var.dfe_sign_in_authority
     ConnectionStrings__Funding = "Server=tcp:${azurerm_mssql_server.application.fully_qualified_domain_name},1433;Database=${azurerm_mssql_database.application.name};User ID=${azurerm_mssql_server.application.administrator_login};Password=${random_password.sql_admin.result};Encrypt=True;TrustServerCertificate=False;Connection Timeout=15;"
-  }, local.development_jwt_settings)
+  }
 }
 
 resource "azurerm_linux_web_app" "web" {
@@ -111,11 +97,14 @@ resource "azurerm_linux_web_app" "web" {
   }
 
   app_settings = merge({
-    ASPNETCORE_ENVIRONMENT = local.aspnetcore_environment
+    ASPNETCORE_ENVIRONMENT  = local.aspnetcore_environment
+    DfESignIn__Authority    = var.dfe_sign_in_authority
+    DfESignIn__ClientId     = var.dfe_sign_in_client_id
+    DfESignIn__ClientSecret = var.dfe_sign_in_client_secret
     # Use the standard public-Azure hostname - we can't get this from the web api,
     # because it needs the webapp to exist first in order to unlock the ip
     ApiBaseUrl = "https://${local.api_app_name}.azurewebsites.net"
-    }, local.development_jwt_settings, local.is_development ? {
+    }, local.is_development ? {
     DevelopmentBasicAuthEnabled  = "true"
     DevelopmentBasicAuthPassword = var.development_basic_auth_password
   } : {})

@@ -23,6 +23,8 @@ database and the development secrets that the dev container otherwise supplies.
 - Node.js 24 LTS (which includes npm) - to build the documentation site
 - A SQL Server instance with a `Funding` database (see [Database](#database))
 - Optionally, [sqlcmd](https://github.com/microsoft/go-sqlcmd) for `just db-shell`
+- Access to configure your instance against DfE sign-in; or alternatively a mock OIDC
+  service as provided in the devcontainer.
 
 <details>
 <summary>Windows (PowerShell)</summary>
@@ -85,6 +87,11 @@ just --version
 just doctor
 ```
 
+## Authentication
+
+To provide authentication, use the DfE test instance (recommended) or configure
+a mock OIDC server such as that provided by the devcontainer.
+
 ## Database
 
 Provision a local SQL Server database named `Funding` and set the API's
@@ -106,22 +113,11 @@ Run these tasks from the repository root.
 
 ### Preparing to build
 
-Running the apps in a dev environment requires setting up a key to enable local
-development authentication without relying on DfE Sign-In. This authentication
-mechanism is disabled outside the development environment.
-
-To do this, run the below command; which works in PowerShell, Bash, and Zsh and
-uses `node` to generate a key without it entering shell history.
-
-> [!WARNING]
-> User secrets are local development storage, not encrypted storage; if passing a
-> custom key do not use a production key or commit it to source control.
-
 ```shell
-just init "$(node -p "require('node:crypto').randomBytes(32).toString('base64')")"
+just init
 ```
 
-This command also trusts the development HTTPS certificate, which may require
+This command trusts the development HTTPS certificate, which may require
 confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 On Linux, trust is often only partial: `just init` prints a warning rather than failing. To
@@ -185,66 +181,3 @@ just doctor
 ```
 
 to check all dependencies have been installed.
-
-## Manual setup
-
-For the two projects `Dfe.ManageEntitlementFunding.Web.csproj` and
-`Dfe.ManageEntitlementFunding.Api.csproj`, manage user secrets and enter the following:
-
-```json
-{
-    "DfESignIn": {
-        "Authority": "https://Auth",
-        "ClientId": "ClientId",
-        "ClientSecret": "ClientSecret"
-    }
-}
-```
-
-Obviously, you will replace the values with the correct URI, client ID and client
-secrets for DfE Sign-In.
-
-The solution has been set up to enable running of the API and Web projects in debug
-simultaneously. You will need to select the **Run and Debug** panel in VS Code, and
-check that the drop-down list has selected *Launch Both (API + Web)*; then hitting
-F5 should do exactly that. You may need to explicitly *build* the solution first.
-You may also find you need to explicitly trust the HTTPS developer certificate. To
-do that, from the command prompt type:
-
-```cmd
-dotnet dev-certs https --trust
-```
-
-(...but see [ADR-0015](decisions/0015-containerisation-base-images.md) about an implication for containerisation security.)
-
-Also, in development only, it is possible to set up a symmetric signing key for dummy tokens to avoid having to rely
-on DfE Sign-In. This key should live in your project's secrets.
-
-To generate the key, from a Terminal:
-
-```shell
-[Convert]::ToBase64String(
-  [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-)
-```
-
-The output will be a string of characters. Copy this.
-
-To add this to user secrets in the API project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Api
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-And to add it to user secrets in the Web project:
-
-```shell
-cd src/Dfe.ManageEntitlementFunding.Web
-
-dotnet user-secrets set "DevelopmentJwt:SigningKey" "your-generated-key"
-```
-
-This will set the secret ready to be used for local authentication in development, the development
-authentication mechanism is explicitly disabled outside the development environment.

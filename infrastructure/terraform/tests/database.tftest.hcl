@@ -6,6 +6,9 @@ variables {
   deployment                      = "main"
   resource_group_name             = "deployment-database-tests"
   development_basic_auth_password = "test-only-basic-auth-password-with-at-least-32-characters"
+  dfe_sign_in_authority           = "https://identity.example.test"
+  dfe_sign_in_client_id           = "test-client"
+  dfe_sign_in_client_secret       = "test-only-client-secret"
 }
 
 run "database_is_wired_only_to_api" {

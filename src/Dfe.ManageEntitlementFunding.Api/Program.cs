@@ -1,58 +1,40 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Text;
+using Dfe.ManageEntitlementFunding.Api.Authentication;
 using Dfe.ManageEntitlementFunding.Api.Data;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 var builder = WebApplication.CreateBuilder(args);
 
-if (!builder.Environment.IsDevelopment() && builder.Configuration["DevelopmentJwt:SigningKey"] is not null)
-{
-    throw new InvalidOperationException("DevelopmentJwt:SigningKey must not be configured outside Development.");
-}
-
 builder.Services.AddHttpContextAccessor();
 
-// Prevent default claim remapping
-JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
-
-// Authentication
-builder.Services.AddAuthentication(options =>
+var authentication = builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    if (builder.Environment.IsDevelopment())
-    {
-        var signingKey = builder.Configuration["DevelopmentJwt:SigningKey"]
-                ?? throw new InvalidOperationException("Development JWT signing key not configured");
-
-        options.RequireHttpsMetadata = false;
-
-        options.TokenValidationParameters =
-            new TokenValidationParameters
-            {
-                ValidateIssuer = false,
-                ValidateAudience = false,
-
-                ValidateLifetime = true,
-
-                ValidateIssuerSigningKey = true,
-
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey))
-            };
-    }
-    else
-    {
-        options.Authority = builder.Configuration["DfESignIn:Authority"];
-        options.Audience = builder.Configuration["DfESignIn:ClientId"];
-        options.RequireHttpsMetadata = true;
-    }
 });
+
+var authority = builder.Configuration["DfESignIn:Authority"];
+if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
+    || authorityUri.Scheme != Uri.UriSchemeHttps)
+{
+    throw new InvalidOperationException("DfESignIn:Authority must be configured as an HTTPS URL.");
+}
+
+builder.Services.AddSingleton<IConfigurationManager<OpenIdConnectConfiguration>>(
+    new ConfigurationManager<OpenIdConnectConfiguration>(
+        $"{authorityUri.AbsoluteUri.TrimEnd('/')}/.well-known/openid-configuration",
+        new OpenIdConnectConfigurationRetriever(),
+        new HttpDocumentRetriever()));
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient(DsiUserInfoAuthenticationHandler.HttpClientName, client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
+authentication.AddScheme<AuthenticationSchemeOptions, DsiUserInfoAuthenticationHandler>(
+    JwtBearerDefaults.AuthenticationScheme, _ => { });
 
 builder.Services.SetUpApplication();
 

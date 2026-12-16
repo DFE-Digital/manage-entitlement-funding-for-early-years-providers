@@ -7,10 +7,43 @@ services:
       - ..:/workspaces/manage-entitlement-funding-for-early-years-providers:cached
     command: sleep infinity
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ApiBaseUrl: https://localhost:7168
+      AllowedOrigins__0: https://localhost:7191
+      SSL_CERT_DIR: /home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:/workspaces/manage-entitlement-funding-for-early-years-providers/.devcontainer/certs
       ConnectionStrings__Funding: "Server=db;Database=Funding;User ID=sa;Password=${MSSQL_SA_PASSWORD:?Run sh .devcontainer/initialize.sh first};Encrypt=True;TrustServerCertificate=True"
     depends_on:
       db-init:
         condition: service_completed_successfully
+
+  mock-oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:6.1.1
+    user: "${MOCK_OIDC_UID:?Run sh .devcontainer/initialize.sh first}"
+    network_mode: service:devcontainer
+    environment:
+      SERVER_PORT: "7284"
+      JSON_CONFIG_PATH: /app/config.json
+    volumes:
+      - ./mock-oidc-config.json:/app/config.json:ro
+      - ./certs:/app/certs:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--ca-certificate=/app/certs/mock-oidc.crt",
+          "--spider",
+          "https://localhost:7284/isalive",
+        ]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      devcontainer:
+        condition: service_started
 
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
