@@ -10,22 +10,16 @@ jobs:
   validate:
     name: Validate infrastructure
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./infrastructure/terraform
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Compile Bicep
-        working-directory: .
-        run: az bicep build --file infrastructure/bicep/main.bicep --stdout > /dev/null
-
-      - name: Check infrastructure scripts
-        working-directory: .
-        run: bash -n infrastructure/scripts/manage-storage-access.sh
+      - name: Set up just
+        uses: extractions/setup-just@v4
+        with:
+          just-version: "1.59.0"
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
@@ -33,14 +27,5 @@ jobs:
           terraform_version: "1.15.8"
           terraform_wrapper: false
 
-      - name: Terraform Format
-        run: terraform fmt -check -recursive
-
-      - name: Terraform Init (validation only)
-        run: terraform init -input=false -backend=false -lockfile=readonly
-
-      - name: Terraform Validate
-        run: terraform validate
-
-      - name: Test infrastructure
-        run: terraform test
+      - name: Validate infrastructure
+        run: just validate-infrastructure

@@ -132,27 +132,17 @@ Browsers may need further setup; see the [.NET Linux trust guidance](https://aka
 
 ### Building and testing
 
-After initialization:
+Before pushing, run:
 
 ```shell
-just build
-just test
+just verify
 ```
 
-`just build` restores and builds the .NET solution, installs the documentation's locked npm
-dependencies, checks all repository Markdown, and builds the production
-documentation into `artifacts/docs/`.
-The .NET build defaults to Debug; use `just build Release` for Release binaries.
-
-To run the same build and test commands used in CI:
-
-```shell
-just check
-```
-
-This builds the app in Release, checks Markdown, builds the production documentation, and tests
-the Release binaries without rebuilding. `just test` defaults to Debug; use
-`just test Release` to select Release. Both collect coverage into `coverage/`.
+This lints Markdown, YAML, workflows and .NET formatting, then restores, builds and
+tests the app in Debug (unit and integration tests, with coverage collected into
+`coverage/`). Run `just --list` to see all recipes, which are grouped as `setup`,
+`dev` and `ci`. The `ci` recipes are the building blocks the pipeline runs, such as
+`just test-unit Release --no-build --no-restore`; they can also be run individually.
 CI additionally publishes coverage reports, enforces its coverage threshold,
 runs security scanning, and deploys documentation.
 

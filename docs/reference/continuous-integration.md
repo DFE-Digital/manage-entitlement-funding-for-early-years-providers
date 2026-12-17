@@ -86,6 +86,12 @@ rather than rebuild it.
 Tests currently exercise build outputs, not the launched ZIP packages. Smoke or
 E2E tests against the published apps would be a separate verification stage.
 
+## Workflows call the justfile
+
+Workflow steps run `just` recipes from the `ci` group (see `just --list`) rather than
+repeating the underlying commands, so CI and local runs stay identical. `just verify`
+is the local pre-push equivalent, but CI runs its steps separately and does not call it.
+
 ## Validating workflows locally
 
 The devcontainer includes actionlint. Rebuild the container after updating its

@@ -41,7 +41,7 @@ jobs:
         run: just build-app Release
 
       - name: Check formatting
-        run: dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes --no-restore
+        run: just lint-format --no-restore
 
       - name: Run unit tests
         run: just test-unit Release --no-build --no-restore
