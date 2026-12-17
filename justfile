@@ -38,9 +38,13 @@ lint-markdown: _docs-deps
 lint-yaml: _docs-deps
     npm --prefix docs run lint:yaml
 
+lint-workflows:
+    actionlint -shellcheck=
+
 lint: _docs-deps
     npm --prefix docs run lint:md
     npm --prefix docs run lint:yaml
+    just lint-workflows
     dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes
 
 lint-fix: _docs-deps

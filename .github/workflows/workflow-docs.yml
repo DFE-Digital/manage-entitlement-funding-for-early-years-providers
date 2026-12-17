@@ -7,15 +7,15 @@ on:
       - "docs/**"
       - "**/*.md"
       - ".markdownlint*"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/workflow-docs.yml"
       - "justfile"
   pull_request:
-    branches: ["main"]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "docs/**"
       - "**/*.md"
       - ".markdownlint*"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/workflow-docs.yml"
       - "justfile"
   workflow_dispatch:
 

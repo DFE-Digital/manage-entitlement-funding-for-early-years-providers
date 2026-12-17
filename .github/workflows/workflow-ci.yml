@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".markdownlint*"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_target:
+    branches: ["main"]
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Repository lint
+    if: github.event_name != 'pull_request_target'
+    uses: ./.github/workflows/lint-repository.yml
+
+  app:
+    name: Application
+    if: github.event_name != 'pull_request_target'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/check-dotnet.yml
+
+  security:
+    name: Security
+    if: github.event_name != 'pull_request_target'
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/run-trivy-scan.yml
+
+  infrastructure:
+    name: Infrastructure
+    if: github.event_name != 'pull_request_target'
+    uses: ./.github/workflows/validate-infrastructure.yml
+
+  deploy-development:
+    name: Development deployment
+    needs: [quality, app, security, infrastructure]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       github.base_ref == 'main' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login != 'dependabot[bot]' &&
+       !github.event.pull_request.draft)
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-development.yml
+    with:
+      operation: deploy
+      deployment: ${{ github.ref == 'refs/heads/main' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
+      source-ref: ${{ github.sha }}
+      artifact-id: ${{ needs.app.outputs.artifact-id }}
+    secrets: inherit
+
+  cleanup:
+    name: Remove PR deployment
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cleanup-development.yml
+    secrets: inherit
