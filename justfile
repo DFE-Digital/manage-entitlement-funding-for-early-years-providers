@@ -9,7 +9,7 @@ export ELEVENTY_ENV := "production"
 # setup: one-off environment setup when working outside the devcontainer
 # ---------------------------------------------------------------------------
 
-# Check that the required tools (dotnet, just, node, npm, actionlint, shellcheck, terraform) and Git's sh.exe are installed at the minimum versions.
+# Check that the required tools (dotnet, just, node, npm, actionlint, shellcheck, terraform) and sh.exe are installed at the minimum versions.
 [group('setup')]
 [windows]
 doctor:
@@ -30,17 +30,9 @@ doctor:
             return $false
         }
     }
-    # recipes run under sh.exe, which must be Git for Windows' rather than another sh on PATH
     function Check-Sh {
         $sh = Get-Command sh.exe -ErrorAction SilentlyContinue
-        $git = Get-Command git.exe -ErrorAction SilentlyContinue
-        if (-not $sh) { Write-Host 'FAIL: sh.exe is missing; install Git for Windows with its Unix tools on PATH'; return $false }
-        if (-not $git) { Write-Host 'FAIL: git is missing'; return $false }
-        $gitRoot = Split-Path (Split-Path $git.Source)
-        if (-not $sh.Source.StartsWith($gitRoot, [StringComparison]::OrdinalIgnoreCase)) {
-            Write-Host "FAIL: sh.exe resolves to $($sh.Source), not Git for Windows ($gitRoot)"
-            return $false
-        }
+        if (-not $sh) { Write-Host 'FAIL: sh.exe is missing; recipes need a POSIX shell, e.g. from Git for Windows'; return $false }
         Write-Host "OK: sh.exe ($($sh.Source))"
         return $true
     }

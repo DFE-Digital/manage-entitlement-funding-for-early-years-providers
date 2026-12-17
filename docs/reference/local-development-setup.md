@@ -46,8 +46,7 @@ database and the development secrets that the dev container otherwise supplies.
 <summary>Windows (PowerShell)</summary>
 
 Recipes run in Git for Windows' `sh.exe`, so install [Git for Windows](https://git-scm.com/download/win)
-and choose the option that puts its Unix tools on `PATH`. `just doctor` checks that `sh.exe` resolves
-to Git's copy rather than another `sh` on `PATH`.
+and choose the option that puts its Unix tools on `PATH`. `just doctor` checks that `sh.exe` is on `PATH`.
 
 Install using [WinGet](https://learn.microsoft.com/windows/package-manager/winget/):
 
