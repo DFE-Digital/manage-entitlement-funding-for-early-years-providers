@@ -1,0 +1,26 @@
+# Starts the devcontainer on the runner, runs the local E2E scenarios inside it, then shuts it down.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E in devcontainer
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run E2E tests in the devcontainer
+        uses: devcontainers/ci@v0.3
+        with:
+          push: never
+          runCmd: |
+            just restore
+            just build-app
+            just test-e2e-local

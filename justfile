@@ -123,6 +123,17 @@ test-unit configuration="Debug" *args:
 test-integration configuration="Debug" *args:
     shift; dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage "$@"
 
+# Start the apps from the build output and run the E2E scenarios that use the local mock identity provider (needs the devcontainer services).
+[group('ci')]
+[unix]
+test-e2e-local:
+    .github/scripts/test-e2e-local.sh
+
+# Run the E2E scenarios that suit a deployed environment; set TestSettings__TestUrl and TestSettings__BasicAuthPassword to target it.
+[group('ci')]
+test-e2e-deployed:
+    cd tests/Dfe.ManageEntitlementFunding.Tests.E2e && dotnet test --no-build --filter-not-trait "Category=local-identity"
+
 # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 [group('ci')]
 lint: lint-markdown lint-yaml lint-workflows lint-format lint-terraform lint-shell

@@ -53,4 +53,9 @@ internal sealed class LoginSteps(IPage page)
         await Expect(page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sign-in" })).ToBeVisibleAsync();
     }
 
+    [Then("I am taken to DfE Sign-in")]
+    public async Task ThenIAmTakenToDfESignIn()
+    {
+        await Expect(page).ToHaveURLAsync(new Regex(@"^https://[^/]*signin\.education\.gov\.uk/"));
+    }
 }

@@ -12,7 +12,7 @@ eleventyNavigation:
 
 | Workflow | Checks | Deployment |
 | --- | --- | --- |
-| [workflow-ci.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-ci.yml) | Repository lint, application tests, security and infrastructure on every PR and non-docs-only push to `main` | Main instance for pushes to `main`; PR instance for eligible PRs; cleanup on close |
+| [workflow-ci.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-ci.yml) | Repository lint, application tests, security and infrastructure on every PR and non-docs-only push to `main` | Main instance for pushes to `main`; PR instance for eligible PRs labelled `deploy`; cleanup on close or when the label is removed |
 | [workflow-docs.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-docs.yml) | Markdown lint and docs build for documentation-related PRs and pushes to `main` | GitHub Pages from `main` only |
 
 CI is the single entry point for application checks and development deployment.
@@ -43,19 +43,39 @@ can remain pending. Repository lint still checks all Markdown on every PR.
 Application deployment waits for all four validation jobs to pass.
 
 Development deployment is restricted to pushes to `main` and same-repository,
-non-draft PRs targeting `main`, excluding Dependabot. The deployment target is
+non-draft PRs targeting `main`, excluding Dependabot, that carry the `deploy`
+label. Nothing is deployed from forks. The deployment target is
 `main` for the main branch and `pr-<number>` for an eligible PR.
 Other branch pushes do not trigger CI; their pull requests do.
-Docs-only PRs still run all checks and eligible PR deployments; docs-only pushes
-do not redeploy the application.
+Docs-only PRs still run all checks, and eligible PR deployments if labelled; docs-only pushes
+do not redeploy the application. Adding or removing any label re-runs the PR checks.
 
-PR cleanup runs on close through `pull_request_target`; that event does not run
-checks or deploy. Manual CI runs validate code without deploying; manual docs
+PR cleanup runs on close, or when the `deploy` label is removed, through
+`pull_request_target`; that event does not run checks or deploy. Manual CI runs validate code without deploying; manual docs
 runs publish Pages only when run on `main`.
 
 PR validation cancels superseded runs for the same PR. Main pushes and manual
 runs are not cancelled by subsequent runs. PR cleanup uses a separate concurrency
 group, so closing a PR does not cancel its cleanup.
+
+## End-to-end tests
+
+The E2E scenarios are tagged by the identity provider they need:
+
+- `@local-identity` scenarios use the mock OIDC server from the devcontainer.
+- `@deployed-identity` scenarios expect the real DfE Sign-in test environment.
+  Signing in with real credentials is not covered yet, so these only check that
+  the start button hands over to DfE Sign-in.
+
+Every PR runs [e2e-container.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/e2e-container.yml),
+which starts the devcontainer on the runner and runs `just test-e2e-local` inside it
+(everything except `@deployed-identity`). It needs no secrets, so it also runs for forks.
+It does not run on `main`, where the deployed environment is tested instead.
+
+After a deployment, [e2e-deployed.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/e2e-deployed.yml)
+waits for the web app to respond, then runs `just test-e2e-deployed` (everything except
+`@local-identity`) against the deployed URL using the development Basic Auth password.
+This happens for `main` and for PRs labelled `deploy`.
 
 ## Build once, deploy the tested package
 
@@ -83,8 +103,8 @@ uses the artifact ID returned by its application dependency, not the latest
 artifact from another run. Future environments should promote that artifact
 rather than rebuild it.
 
-Tests currently exercise build outputs, not the launched ZIP packages. Smoke or
-E2E tests against the published apps would be a separate verification stage.
+Unit and integration tests exercise build outputs, not the launched ZIP packages.
+The deployed E2E tests are the check on the published apps.
 
 ## Workflows call the justfile
 

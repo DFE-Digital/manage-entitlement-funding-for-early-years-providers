@@ -8,10 +8,10 @@ on:
       - "**/*.md"
       - ".markdownlint*"
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   pull_request_target:
     branches: ["main"]
-    types: [closed]
+    types: [closed, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -49,12 +49,18 @@ jobs:
     if: github.event_name != 'pull_request_target'
     uses: ./.github/workflows/infrastructure.yml
 
+  e2e-container:
+    name: E2E in devcontainer
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/e2e-container.yml
+
   deploy-development:
     name: Deploy
     needs: [quality, app, security, infrastructure]
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'deploy') &&
        github.base_ref == 'main' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login != 'dependabot[bot]' &&
@@ -70,11 +76,22 @@ jobs:
       artifact-id: ${{ needs.app.outputs.artifact-id }}
     secrets: inherit
 
+  e2e-deployed:
+    name: E2E against deployment
+    needs: deploy-development
+    permissions:
+      contents: read
+    uses: ./.github/workflows/e2e-deployed.yml
+    with:
+      url: ${{ needs.deploy-development.outputs.web-url }}
+    secrets: inherit
+
   cleanup:
     name: Cleanup Deployment
     if: >-
       github.event_name == 'pull_request_target' &&
-      github.event.action == 'closed' &&
+      (github.event.action == 'closed' ||
+       (github.event.action == 'unlabeled' && github.event.label.name == 'deploy')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:

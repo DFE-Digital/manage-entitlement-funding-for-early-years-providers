@@ -1,0 +1,63 @@
+# Runs the E2E scenarios that suit a deployed environment against the URL the caller supplies.
+
+on:
+  workflow_call:
+    inputs:
+      url:
+        description: Base URL of the deployed web app
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E against deployment
+    runs-on: ubuntu-22.04
+    environment: development
+    env:
+      TestSettings__TestUrl: ${{ inputs.url }}
+      TestSettings__BasicAuthPassword: ${{ secrets.DEVELOPMENT_BASIC_AUTH_PASSWORD }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Set up just
+        uses: extractions/setup-just@v4
+        with:
+          just-version: "1.59.0"
+
+      - name: Restore
+        run: just restore
+
+      - name: Build
+        run: just build-app Release
+
+      - name: Install Chromium
+        run: pwsh -File artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/release/playwright.ps1 install --with-deps chromium
+
+      # The package is deployed without waiting for the apps to start.
+      - name: Wait for the web app
+        run: |
+          for attempt in {1..60}; do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' --user "e2e:$TestSettings__BasicAuthPassword" "$TestSettings__TestUrl" || true)"
+            echo "Attempt $attempt: HTTP $status"
+            if [ "$status" = 200 ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The web app did not become healthy in time."
+          exit 1
+
+      - name: Run E2E tests
+        run: just test-e2e-deployed

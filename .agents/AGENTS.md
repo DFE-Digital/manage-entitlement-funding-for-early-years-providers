@@ -26,6 +26,8 @@ lint-workflows                               # Lint the GitHub Actions workflows
 lint-yaml                                    # Check YAML formatting with Prettier.
 restore                                      # Restore NuGet packages for the solution.
 test-integration configuration="Debug" *args # Run the integration tests (SQLite in place of SQL Server) with coverage; extra arguments go to dotnet test.
+test-e2e-local                               # Start the apps from the build output and run the E2E scenarios that use the local mock identity provider (needs the devcontainer services).
+test-e2e-deployed                            # Run the E2E scenarios that suit a deployed environment; set TestSettings__TestUrl and TestSettings__BasicAuthPassword to target it.
 test-unit configuration="Debug" *args        # Run the unit tests with coverage; extra arguments go to dotnet test, e.g. `--no-build --no-restore`.
 validate-infrastructure                      # Validate the Bicep and Terraform configuration without deploying anything (needs az and terraform).
 

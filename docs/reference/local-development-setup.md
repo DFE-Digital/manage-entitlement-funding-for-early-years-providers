@@ -234,6 +234,11 @@ just test-e2e
 
 The tests target `https://localhost:7191` by default.
 
+Scenarios tagged `@deployed-identity` expect the real DfE Sign-in and fail against the
+local mock identity provider. `just test-e2e-local` runs everything else: it starts the
+apps from the build output, runs the scenarios and stops the apps again. It is what CI
+runs inside the devcontainer, so run `just build-app` first.
+
 ### Troubleshooting
 
 When troubleshooting, try:
