@@ -189,6 +189,11 @@ validate-infrastructure:
 # private: internal plumbing, hidden from `just --list`
 # ---------------------------------------------------------------------------
 
+# List the recipes in file order (setup, dev, ci); plain `just --list` sorts the groups alphabetically.
+[default]
+_default:
+    @just --list --unsorted
+
 # Install the locked npm dependencies for the docs tooling.
 _docs-deps:
     npm --prefix docs ci --ignore-scripts

@@ -4,7 +4,7 @@
 
 Tools may only be available when running inside the devcontainer.
 
-Every command for building, testing, linting, running and inspecting this repository is a `just` recipe. Run `just --list --unsorted` to see them with descriptions, grouped as `setup`, `dev` and `ci`. Read that output rather than guessing at the underlying `dotnet`, `npm` or other commands.
+Every command for building, testing, linting, running and inspecting this repository is a `just` recipe. Run `just` with no arguments to see them with descriptions, grouped as `setup`, `dev` and `ci`. Read that output rather than guessing at the underlying `dotnet`, `npm` or other commands.
 
 Notes on specific recipes:
 
