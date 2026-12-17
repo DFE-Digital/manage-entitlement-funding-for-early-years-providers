@@ -100,14 +100,6 @@ verify: lint restore build-app (test-unit "Debug" "--no-build" "--no-restore") (
 run project="Web":
     dotnet {{ if project == "Web" { "watch" } else { "run" } }} --project "src/Dfe.ManageEntitlementFunding.{{project}}" {{ if project == "Web" { "run" } else { "" } }} --launch-profile https
 
-# Apply automatic fixes for Markdown, YAML, .NET and Terraform formatting.
-[group('dev')]
-lint-fix: _docs-deps
-    npm --prefix docs run lint:md:fix
-    npm --prefix docs run lint:yaml:fix
-    dotnet format Dfe.ManageEntitlementFunding.slnx
-    terraform -chdir=infrastructure/terraform fmt -recursive
-
 # Open sqlcmd on the local Funding database (reads ConnectionStrings__Funding); extra arguments go to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
 [group('dev')]
 [unix]
@@ -158,6 +150,14 @@ test-integration configuration="Debug" *args:
 # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 [group('ci')]
 lint: lint-markdown lint-yaml lint-workflows lint-format lint-terraform lint-shell
+
+# Apply automatic fixes for Markdown, YAML, .NET and Terraform formatting.
+[group('dev')]
+lint-fix: _docs-deps
+    npm --prefix docs run lint:md:fix
+    npm --prefix docs run lint:yaml:fix
+    dotnet format Dfe.ManageEntitlementFunding.slnx
+    terraform -chdir=infrastructure/terraform fmt -recursive
 
 # Lint Markdown files with markdownlint.
 [group('ci')]
