@@ -166,16 +166,6 @@ jobs:
             sleep 30
           done
 
-      - name: Release known stale PR 84 lock
-        if: inputs.deployment == 'pr-84'
-        run: |
-          if [ "$DEPLOYMENT" != pr-84 ]; then
-            echo "::error::This recovery step only supports pr-84."
-            exit 1
-          fi
-          echo "::warning::Releasing the known stale PR 84 lock. No previous apply should be running."
-          terraform force-unlock -force bfd7dd00-5b61-f346-348f-a7d343ad97c3
-
       - name: Terraform Plan
         env:
           TF_VAR_resource_group_name: ${{ steps.bootstrap-tf.outputs.resourceGroupName }}-app-${{ env.DEPLOYMENT }}
