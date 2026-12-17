@@ -31,7 +31,7 @@ validate-infrastructure                      # Validate the Bicep and Terraform 
 
 [dev]
 db-shell *args                               # Open sqlcmd on the local Funding database (reads ConnectionStrings__Funding); extra arguments go to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
-lint-fix                                     # Apply automatic fixes for Markdown, YAML, .NET and Terraform formatting.
+lint-fix                                     # Apply automatic fixes for Markdown, YAML, .NET, Terraform and shell script issues.
 run project="Web"                            # Run an app over HTTPS: Web (default, with hot reload) or Api.
 test-e2e *args                               # Run the E2E tests against the local apps; extra arguments go to dotnet test.
 verify                                       # Run everything worth checking before a push: lint, then build and run the unit and integration tests in Debug.
@@ -49,7 +49,7 @@ Notes on specific recipes:
 
 ## Confirming that things work
 
-Run `just verify` to confirm a change is good. It lints, builds and runs the unit and integration tests, and is what to run before pushing. Fix failures at their cause. `just lint-fix` applies the automatic Markdown, YAML and .NET formatting fixes.
+Run `just verify` to confirm a change is good. It lints, builds and runs the unit and integration tests, and is what to run before pushing. Fix failures at their cause. `just lint-fix` applies the automatic Markdown, YAML, .NET, Terraform and shell script fixes.
 
 ## The `justfile` is the single source of truth for commands
 
