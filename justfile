@@ -1,4 +1,5 @@
-set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+# Git for Windows provides sh.exe, so recipes run in a POSIX shell on every platform.
+set windows-shell := ["sh.exe", "-cu"]
 
 export ELEVENTY_ENV := "production"
 
@@ -8,38 +9,52 @@ export ELEVENTY_ENV := "production"
 # setup: one-off environment setup when working outside the devcontainer
 # ---------------------------------------------------------------------------
 
-# Check that the required tools (dotnet, just, node, npm, actionlint, shellcheck, terraform) are installed at the minimum versions.
+# Check that the required tools (dotnet, just, node, npm, actionlint, shellcheck, terraform) and Git's sh.exe are installed at the minimum versions.
 [group('setup')]
 [windows]
 doctor:
-    @& { \
-        function Check-Version { \
-            param([string]$Name, [version]$Minimum); \
-            try { \
-                $tool = Get-Command $Name -ErrorAction Stop; \
-                $output = (& $tool --version 2>&1 | Out-String).Trim(); \
-                if ($LASTEXITCODE -ne 0) { throw 'version command failed' }; \
-                $match = [regex]::Match($output, '\d+\.\d+\.\d+'); \
-                if (-not $match.Success) { throw 'could not read version' }; \
-                if ([version]$match.Value -lt $Minimum) { throw "found $($match.Value), need >= $Minimum" }; \
-                Write-Host "OK: $Name $($match.Value) (>= $Minimum)"; \
-                return $true; \
-            } catch { \
-                Write-Host "FAIL: ${Name}: $($_.Exception.Message)"; \
-                return $false; \
-            }; \
-        }; \
-        $results = @( \
-            Check-Version dotnet 10.0.100; \
-            Check-Version just 1.40.0; \
-            Check-Version node 22.16.0; \
-            Check-Version npm 10.0.0; \
-            Check-Version actionlint 1.7.12; \
-            Check-Version terraform 1.15.8; \
-            Check-Version shellcheck 0.9.0; \
-        ); \
-        if ($results -contains $false) { exit 1 }; \
+    #!powershell.exe -NoLogo -NoProfile
+    function Check-Version {
+        param([string]$Name, [version]$Minimum)
+        try {
+            $tool = Get-Command $Name -ErrorAction Stop
+            $output = (& $tool --version 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0) { throw 'version command failed' }
+            $match = [regex]::Match($output, '\d+\.\d+\.\d+')
+            if (-not $match.Success) { throw 'could not read version' }
+            if ([version]$match.Value -lt $Minimum) { throw "found $($match.Value), need >= $Minimum" }
+            Write-Host "OK: $Name $($match.Value) (>= $Minimum)"
+            return $true
+        } catch {
+            Write-Host "FAIL: ${Name}: $($_.Exception.Message)"
+            return $false
+        }
     }
+    # recipes run under sh.exe, which must be Git for Windows' rather than another sh on PATH
+    function Check-Sh {
+        $sh = Get-Command sh.exe -ErrorAction SilentlyContinue
+        $git = Get-Command git.exe -ErrorAction SilentlyContinue
+        if (-not $sh) { Write-Host 'FAIL: sh.exe is missing; install Git for Windows with its Unix tools on PATH'; return $false }
+        if (-not $git) { Write-Host 'FAIL: git is missing'; return $false }
+        $gitRoot = Split-Path (Split-Path $git.Source)
+        if (-not $sh.Source.StartsWith($gitRoot, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Host "FAIL: sh.exe resolves to $($sh.Source), not Git for Windows ($gitRoot)"
+            return $false
+        }
+        Write-Host "OK: sh.exe ($($sh.Source))"
+        return $true
+    }
+    $results = @(
+        Check-Sh
+        Check-Version dotnet 10.0.100
+        Check-Version just 1.40.0
+        Check-Version node 22.16.0
+        Check-Version npm 10.0.0
+        Check-Version actionlint 1.7.12
+        Check-Version terraform 1.15.8
+        Check-Version shellcheck 0.9.0
+    )
+    if ($results -contains $false) { exit 1 }
 
 # Check that the required tools (dotnet, just, node, npm, actionlint) are installed at the minimum versions.
 [group('setup')]
@@ -119,9 +134,10 @@ mod migrations
 
 # Run the E2E tests against the local apps; extra arguments go to dotnet test.
 [group('dev')]
+[positional-arguments]
 [working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
 test-e2e *args:
-    dotnet test {{args}}
+    dotnet test "$@"
 
 # ---------------------------------------------------------------------------
 # ci: building blocks the pipeline calls; also runnable locally
@@ -145,13 +161,15 @@ build-docs:
 
 # Run the unit tests with coverage; extra arguments go to dotnet test, e.g. `--no-build --no-restore`.
 [group('ci')]
+[positional-arguments]
 test-unit configuration="Debug" *args:
-    dotnet test tests/Dfe.ManageEntitlementFunding.Tests.Unit/Dfe.ManageEntitlementFunding.Tests.Unit.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
+    shift; dotnet test tests/Dfe.ManageEntitlementFunding.Tests.Unit/Dfe.ManageEntitlementFunding.Tests.Unit.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage "$@"
 
 # Run the integration tests (SQLite in place of SQL Server) with coverage; extra arguments go to dotnet test.
 [group('ci')]
+[positional-arguments]
 test-integration configuration="Debug" *args:
-    dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
+    shift; dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage "$@"
 
 # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 [group('ci')]
@@ -182,20 +200,14 @@ lint-workflows:
 
 # Check .NET formatting and analyzer fixes against .editorconfig; extra arguments go to dotnet format, e.g. `--no-restore`.
 [group('ci')]
+[positional-arguments]
 lint-format *args:
-    dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes {{args}}
+    dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes "$@"
 
 # Lint the tracked shell scripts with ShellCheck.
 [group('ci')]
-[unix]
 lint-shell:
     git ls-files -z '*.sh' | xargs -0 shellcheck
-
-# Lint the tracked shell scripts with ShellCheck.
-[group('ci')]
-[windows]
-lint-shell:
-    shellcheck (git ls-files '*.sh')
 
 # Check Terraform formatting.
 [group('ci')]
@@ -225,15 +237,6 @@ _docs-deps:
     npm --prefix docs ci --ignore-scripts
 
 # Apply ShellCheck's auto-fixable suggestions to the tracked shell scripts.
-[unix]
 _fix-shell:
     patch="$(git ls-files -z '*.sh' | xargs -0 shellcheck --format=diff || true)"; \
     if [ -n "$patch" ]; then printf '%s\n' "$patch" | git apply; fi
-
-# Apply ShellCheck's auto-fixable suggestions to the tracked shell scripts.
-[windows]
-_fix-shell:
-    @& { \
-        $patch = (shellcheck --format=diff (git ls-files '*.sh') | Out-String); \
-        if ($patch.Trim()) { $patch | git apply } \
-    }

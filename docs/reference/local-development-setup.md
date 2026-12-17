@@ -45,9 +45,14 @@ database and the development secrets that the dev container otherwise supplies.
 <details>
 <summary>Windows (PowerShell)</summary>
 
+Recipes run in Git for Windows' `sh.exe`, so install [Git for Windows](https://git-scm.com/download/win)
+and choose the option that puts its Unix tools on `PATH`. `just doctor` checks that `sh.exe` resolves
+to Git's copy rather than another `sh` on `PATH`.
+
 Install using [WinGet](https://learn.microsoft.com/windows/package-manager/winget/):
 
 ```powershell
+winget install --id Git.Git
 winget install --id Microsoft.DotNet.SDK.10 --exact --version 10.0.403
 winget install --id Casey.Just --exact --version 1.59.0
 winget install --id OpenJS.NodeJS.LTS --exact --version 24.22.1
