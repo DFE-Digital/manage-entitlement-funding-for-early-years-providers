@@ -195,6 +195,28 @@ just run
 `just run` defaults to the web app; `just run Web` is equivalent. Both use the
 HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
 
+### Run E2E tests
+
+The E2E suite uses Chromium and expects the local web app, API and mock identity provider
+to be running. The devcontainer starts SQL Server and the mock identity provider; its
+post-create step applies the database migrations.
+
+Install Chromium and its system dependencies once in the devcontainer:
+
+```shell
+just install-e2e
+```
+
+In separate terminals, start the API and web app as described above, then run the suite
+from the repository root:
+
+```shell
+just test-e2e
+```
+
+The tests target `https://localhost:7191` by default. To run a filtered test, pass the
+Microsoft.Testing.Platform arguments through `just test-e2e`.
+
 ### Troubleshooting
 
 When troubleshooting, try:

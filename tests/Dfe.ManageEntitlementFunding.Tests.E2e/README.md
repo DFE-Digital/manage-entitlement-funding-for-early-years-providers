@@ -1,57 +1,10 @@
 # README
 
-## Running and building and debugging
+## Running the tests
 
-### How to build playwright tests
-
-Navigate to the E2E project, located within the _tests_ folder
-
-```shell
-cd tests/Dfe.ManageEntitlementFunding.Tests.E2e
-```
-
-and build with
-
-```shell
-dotnet build
-```
-
-### How to run playwright tests
-
-Navigate to the E2E project, located within the _tests_ folder
-
-```shell
-cd tests/Dfe.ManageEntitlementFunding.Tests.E2e
-```
-
-and run with
-
-```shell
-dotnet test
-```
-
-### How to debug through a browser UI
-
-```shell
-PWDEBUG=1 dotnet test
-```
-
-### How to specify particular tests
-
-If you have a test scenario called **"Scenario: Developer log in"** then you can run or debug just this one test by adding the flag
-`--filter "DisplayName~Developer log in"`
-
-Full command
-
-```shell
-dotnet test --filter "DisplayName~Developer log in"
-```
-
-Full debug command
-
-```shell
-PWDEBUG=1 dotnet test --filter "DisplayName~Developer log in"
-```
+The E2E suite uses Chromium and expects the local web app, API and mock identity provider
+to be running. See the [local development setup](../../docs/reference/local-development-setup.md#run-e2e-tests)
+for the devcontainer prerequisites and commands.
 
 ## Writing tests
 
