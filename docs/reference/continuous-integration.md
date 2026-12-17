@@ -92,6 +92,20 @@ Workflow steps run `just` recipes from the `ci` group (see `just --list`) rather
 repeating the underlying commands, so CI and local runs stay identical. `just verify`
 is the local pre-push equivalent, but CI runs its steps separately and does not call it.
 
+## Recovering the stale PR 84 deployment lock
+
+CI no longer cancels an active run when a new commit arrives, so a deployment can
+finish and release its Terraform state lock. Azure state leases do not expire
+automatically.
+
+For the existing PR 84 lock, first confirm that the previous deployment has stopped
+before triggering another CI run. Deployment of `pr-84` temporarily releases only the known lock
+`bfd7dd00-5b61-f346-348f-a7d343ad97c3` on `pr-84`, and redeploys using CI's Azure
+credentials. The recovery runs inside the usual deployment concurrency group and
+backend network access window. It fails if the lock ID no longer matches.
+Do not trigger it while another apply is running. Remove this temporary recovery step
+after the deployment succeeds.
+
 ## Validating workflows locally
 
 The devcontainer includes actionlint. Rebuild the container after updating its
