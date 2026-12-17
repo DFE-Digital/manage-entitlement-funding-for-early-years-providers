@@ -119,8 +119,9 @@ mod migrations
 
 # Run the E2E tests against the local apps; extra arguments go to dotnet test.
 [group('dev')]
+[working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
 test-e2e *args:
-    cd tests/Dfe.ManageEntitlementFunding.Tests.E2e && dotnet test {{args}}
+    dotnet test {{args}}
 
 # ---------------------------------------------------------------------------
 # ci: building blocks the pipeline calls; also runnable locally
