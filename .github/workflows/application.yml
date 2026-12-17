@@ -1,4 +1,4 @@
-name: Build, test and package .NET
+# Builds the .NET apps, checks formatting, runs the unit and integration tests, and publishes the deployment artifact.
 
 on:
   workflow_call:

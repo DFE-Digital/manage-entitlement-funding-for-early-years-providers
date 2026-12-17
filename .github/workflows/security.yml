@@ -1,4 +1,4 @@
-name: Trivy Security Scan
+# Scans the repository for vulnerabilities and misconfigurations with Trivy and uploads the results.
 
 on:
   workflow_call:

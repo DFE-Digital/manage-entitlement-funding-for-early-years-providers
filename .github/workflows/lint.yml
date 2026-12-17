@@ -1,4 +1,4 @@
-name: Lint
+# Lints the repository's workflows, Markdown, YAML, Terraform and shell scripts. .NET formatting is checked in application.yml.
 
 on:
   workflow_call:

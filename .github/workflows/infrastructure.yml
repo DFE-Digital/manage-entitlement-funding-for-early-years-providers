@@ -1,4 +1,4 @@
-name: Validate infrastructure
+# Validates the Bicep and Terraform configuration without deploying anything.
 
 on:
   workflow_call:

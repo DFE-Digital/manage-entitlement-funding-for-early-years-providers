@@ -16,8 +16,8 @@ eleventyNavigation:
 | [workflow-docs.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-docs.yml) | Markdown lint and docs build for documentation-related PRs and pushes to `main` | GitHub Pages from `main` only |
 
 CI is the single entry point for application checks and development deployment.
-It calls reusable workflows named by capability, such as `check-dotnet.yml`,
-`lint.yml` and `deploy-development.yml`. Documentation publishing
+It calls reusable workflows named by capability, such as `application.yml`,
+`lint.yml` and `deploy.yml`. Documentation publishing
 remains separate. There is no release deployment workflow.
 
 Build, test and coverage steps live together in the .NET workflow rather than
@@ -59,7 +59,7 @@ group, so closing a PR does not cancel its cleanup.
 
 ## Build once, deploy the tested package
 
-[check-dotnet.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/check-dotnet.yml)
+[application.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/application.yml)
 restores and builds the solution in Release once. Unit and integration tests use
 `--no-build --no-restore`. After successful tests and coverage checks,
 [package-dotnet.sh](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/scripts/package-dotnet.sh)
