@@ -117,13 +117,6 @@ db-shell *args:
 [group('dev')]
 mod migrations
 
-# Build the E2E tests and install Chromium with its system dependencies.
-[group('dev')]
-[unix]
-install-e2e:
-    dotnet build tests/Dfe.ManageEntitlementFunding.Tests.E2e/Dfe.ManageEntitlementFunding.Tests.E2e.csproj
-    pwsh -File artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/debug/playwright.ps1 install --with-deps chromium
-
 # Run the E2E tests against the local apps; extra arguments go to dotnet test.
 [group('dev')]
 test-e2e *args:

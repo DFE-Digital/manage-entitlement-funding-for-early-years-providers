@@ -1,15 +1,51 @@
 # Agent guidance
 
+## Maintaining this file
+
+While working, check whether this file could be improved: missing, outdated or unclear guidance, or something you had to rediscover that the next agent should not have to. Make the improvement, or suggest it to the user.
+
 ## Tools
 
-Tools may only be available when running inside the devcontainer.
+Assume that tools are available unless otherwise specified. All required tools should be available when running inside
+the devcontainer. If a tool is missing, ask the user if you should add it to the devcontainer.
 
 Every command for building, testing, linting, running and inspecting this repository is a `just` recipe. Run `just` with no arguments to see them with descriptions, grouped as `setup`, `dev` and `ci`. Read that output rather than guessing at the underlying `dotnet`, `npm` or other commands.
 
+The recipes at the time of writing (update this list whenever a recipe is added, changed or removed):
+
+```text
+[ci]
+build-app configuration="Debug"              # Build the solution without restoring; run `just restore` first.
+build-docs                                   # Install the locked npm dependencies and build the production documentation into artifacts/docs.
+lint                                         # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
+lint-format *args                            # Check .NET formatting and analyzer fixes against .editorconfig; extra arguments go to dotnet format, e.g. `--no-restore`.
+lint-markdown                                # Lint Markdown files with markdownlint.
+lint-shell                                   # Lint the tracked shell scripts with ShellCheck.
+lint-terraform                               # Check Terraform formatting.
+lint-workflows                               # Lint the GitHub Actions workflows with actionlint.
+lint-yaml                                    # Check YAML formatting with Prettier.
+restore                                      # Restore NuGet packages for the solution.
+test-integration configuration="Debug" *args # Run the integration tests (SQLite in place of SQL Server) with coverage; extra arguments go to dotnet test.
+test-unit configuration="Debug" *args        # Run the unit tests with coverage; extra arguments go to dotnet test, e.g. `--no-build --no-restore`.
+validate-infrastructure                      # Validate the Bicep and Terraform configuration without deploying anything (needs az and terraform).
+
+[dev]
+db-shell *args                               # Open sqlcmd on the local Funding database (reads ConnectionStrings__Funding); extra arguments go to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
+lint-fix                                     # Apply automatic fixes for Markdown, YAML, .NET and Terraform formatting.
+run project="Web"                            # Run an app over HTTPS: Web (default, with hot reload) or Api.
+test-e2e *args                               # Run the E2E tests against the local apps; extra arguments go to dotnet test.
+verify                                       # Run everything worth checking before a push: lint, then build and run the unit and integration tests in Debug.
+migrations ...                               # Manage EF Core migrations and the local database; run `just migrations` to list them.
+
+[setup]
+doctor                                       # Check that the required tools (dotnet, just, node, npm, actionlint) are installed at the minimum versions.
+init                                         # Restore NuGet packages and trust the HTTPS development certificate.
+trust-dev-cert                               # Trust the HTTPS development certificate; on Linux, exit code 4 (only partly trusted, e.g. SSL_CERT_DIR not set) is a warning.
+```
+
 Notes on specific recipes:
 
-* `db-shell` runs [go-sqlcmd](https://github.com/microsoft/go-sqlcmd) against the local SQL Server `Funding` database, using the `ConnectionStrings__Funding` environment variable (set automatically in the devcontainer). Do not print or log that variable; it contains the SQL password.
-* `db-shell` is for the local development database only. Make schema changes with EF Core migrations (`just migrations`), not by hand.
+* `db-shell` - runs [go-sqlcmd](https://github.com/microsoft/go-sqlcmd) against the local SQL Server `Funding` database, using the `ConnectionStrings__Funding` environment variable (set automatically in the devcontainer). Do not print or log that variable; it contains the SQL password. This tool is for the local development database only. Make schema changes with EF Core migrations (`just migrations`), not by hand.
 
 ## Confirming that things work
 
