@@ -8,7 +8,7 @@ export ELEVENTY_ENV := "production"
 # setup: one-off environment setup when working outside the devcontainer
 # ---------------------------------------------------------------------------
 
-# Check that the required tools (dotnet, just, node, npm) are installed at the minimum versions.
+# Check that the required tools (dotnet, just, node, npm, actionlint) are installed at the minimum versions.
 [group('setup')]
 [windows]
 doctor:
@@ -34,11 +34,12 @@ doctor:
             Check-Version just 1.40.0; \
             Check-Version node 22.16.0; \
             Check-Version npm 10.0.0; \
+            Check-Version actionlint 1.7.12; \
         ); \
         if ($results -contains $false) { exit 1 }; \
     }
 
-# Check that the required tools (dotnet, just, node, npm) are installed at the minimum versions.
+# Check that the required tools (dotnet, just, node, npm, actionlint) are installed at the minimum versions.
 [group('setup')]
 [unix]
 doctor:
@@ -62,6 +63,7 @@ doctor:
     check_version just 1.40.0; \
     check_version node 22.16.0; \
     check_version npm 10.0.0; \
+    check_version actionlint 1.7.12; \
     exit "$failed"
 
 # Restore NuGet packages and trust the HTTPS development certificate.
