@@ -8,7 +8,7 @@ export ELEVENTY_ENV := "production"
 # setup: one-off environment setup when working outside the devcontainer
 # ---------------------------------------------------------------------------
 
-# Check that the required tools (dotnet, just, node, npm, actionlint) are installed at the minimum versions.
+# Check that the required tools (dotnet, just, node, npm, actionlint, shellcheck, terraform) are installed at the minimum versions.
 [group('setup')]
 [windows]
 doctor:
@@ -35,6 +35,8 @@ doctor:
             Check-Version node 22.16.0; \
             Check-Version npm 10.0.0; \
             Check-Version actionlint 1.7.12; \
+            Check-Version terraform 1.15.8; \
+            Check-Version shellcheck 0.9.0; \
         ); \
         if ($results -contains $false) { exit 1 }; \
     }
@@ -64,6 +66,8 @@ doctor:
     check_version node 22.16.0; \
     check_version npm 10.0.0; \
     check_version actionlint 1.7.12; \
+    check_version terraform 1.15.8; \
+    check_version shellcheck 0.9.0; \
     exit "$failed"
 
 # Restore NuGet packages and trust the HTTPS development certificate.
@@ -96,12 +100,13 @@ verify: lint restore build-app (test-unit "Debug" "--no-build" "--no-restore") (
 run project="Web":
     dotnet {{ if project == "Web" { "watch" } else { "run" } }} --project "src/Dfe.ManageEntitlementFunding.{{project}}" {{ if project == "Web" { "run" } else { "" } }} --launch-profile https
 
-# Apply automatic fixes for Markdown, YAML and .NET formatting.
+# Apply automatic fixes for Markdown, YAML, .NET and Terraform formatting.
 [group('dev')]
 lint-fix: _docs-deps
     npm --prefix docs run lint:md:fix
     npm --prefix docs run lint:yaml:fix
     dotnet format Dfe.ManageEntitlementFunding.slnx
+    terraform -chdir=infrastructure/terraform fmt -recursive
 
 # Open sqlcmd on the local Funding database (reads ConnectionStrings__Funding); extra arguments go to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
 [group('dev')]
@@ -150,9 +155,9 @@ test-unit configuration="Debug" *args:
 test-integration configuration="Debug" *args:
     dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage {{args}}
 
-# Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting).
+# Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 [group('ci')]
-lint: lint-markdown lint-yaml lint-workflows lint-format
+lint: lint-markdown lint-yaml lint-workflows lint-format lint-terraform lint-shell
 
 # Lint Markdown files with markdownlint.
 [group('ci')]
@@ -174,13 +179,28 @@ lint-workflows:
 lint-format *args:
     dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes {{args}}
 
-# Validate the Bicep, shell scripts and Terraform without deploying anything.
+# Lint the tracked shell scripts with ShellCheck.
+[group('ci')]
+[unix]
+lint-shell:
+    git ls-files -z '*.sh' | xargs -0 shellcheck
+
+# Lint the tracked shell scripts with ShellCheck.
+[group('ci')]
+[windows]
+lint-shell:
+    shellcheck (git ls-files '*.sh')
+
+# Check Terraform formatting.
+[group('ci')]
+lint-terraform:
+    terraform -chdir=infrastructure/terraform fmt -check -recursive
+
+# Validate the Bicep and Terraform configuration without deploying anything (needs az and terraform).
 [group('ci')]
 [unix]
 validate-infrastructure:
     az bicep build --file infrastructure/bicep/main.bicep --stdout > /dev/null
-    bash -n infrastructure/scripts/manage-storage-access.sh
-    terraform -chdir=infrastructure/terraform fmt -check -recursive
     terraform -chdir=infrastructure/terraform init -input=false -backend=false -lockfile=readonly
     terraform -chdir=infrastructure/terraform validate
     terraform -chdir=infrastructure/terraform test

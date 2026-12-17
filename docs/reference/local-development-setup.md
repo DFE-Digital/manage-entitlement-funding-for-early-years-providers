@@ -25,6 +25,14 @@ database and the development secrets that the dev container otherwise supplies.
   recipes install for you (`npm ci`), so there is nothing extra to install
 - [actionlint](https://github.com/rhysd/actionlint) 1.7.12 or later - to lint the GitHub
   Actions workflows; required by `just lint` and `just verify`
+- [ShellCheck](https://www.shellcheck.net/) 0.9.0 or later - to lint the shell scripts;
+  required by `just lint` and `just verify`
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.15.8 - to check Terraform
+  formatting; required by `just lint` and `just verify`. Use a release from before
+  5 December 2026, in line with DfE guidance, and the same version as CI
+- Optionally, the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with
+  Bicep, for `just validate-infrastructure` (no `az login` needed; Bicep is downloaded on
+  first use, or run `az bicep install`)
 - A SQL Server instance with a `Funding` database (see [Database](#database))
 - Optionally, [sqlcmd](https://github.com/microsoft/go-sqlcmd) for `just db-shell`
 - Access to configure your instance against DfE sign-in; or alternatively a mock OIDC
@@ -43,6 +51,8 @@ winget install --id Microsoft.DotNet.SDK.10 --exact --version 10.0.403
 winget install --id Casey.Just --exact --version 1.59.0
 winget install --id OpenJS.NodeJS.LTS --exact --version 24.22.1
 winget install --id rhysd.actionlint
+winget install --id koalaman.shellcheck
+winget install --id Hashicorp.Terraform --exact --version 1.15.8
 winget install --id Microsoft.Sqlcmd
 ```
 
@@ -66,11 +76,16 @@ Linux installation steps depend on your distribution:
 - Install **Node.js 24 LTS** using the Linux instructions on the
   [Node.js download page](https://nodejs.org/en/download). Include npm if your
   distribution packages it separately.
+- Install **ShellCheck** with your package manager (for example `apt install shellcheck`)
+  or from the [releases page](https://github.com/koalaman/shellcheck/releases).
+- Install **Terraform 1.15.8** from the [Terraform releases page](https://releases.hashicorp.com/terraform/1.15.8/),
+  and optionally the Azure CLI using the
+  [Microsoft instructions](https://learn.microsoft.com/cli/azure/install-azure-cli-linux).
 - Install **actionlint** and, optionally, **sqlcmd** by downloading the Linux release
   archive from the [actionlint](https://github.com/rhysd/actionlint/releases) and
   [go-sqlcmd](https://github.com/microsoft/go-sqlcmd/releases) releases pages, and placing
-  the executables on your PATH. Homebrew on Linux also provides both
-  (`brew install actionlint sqlcmd`).
+  the executables on your PATH. Homebrew on Linux also provides them
+  (`brew install actionlint sqlcmd shellcheck`).
 
 Open a new terminal after installation.
 
@@ -90,7 +105,10 @@ Open a new terminal after installation.
 - Install **Node.js 24.22.1**, including npm, using the
   [macOS installer](https://nodejs.org/dist/v24.22.1/node-v24.22.1.pkg).
 - Install **actionlint** and, optionally, **sqlcmd** with Homebrew:
-  `brew install actionlint sqlcmd`.
+  `brew install actionlint sqlcmd shellcheck`.
+- Install **Terraform 1.15.8** from the [Terraform releases page](https://releases.hashicorp.com/terraform/1.15.8/)
+  (the Homebrew formula is no longer updated), and optionally the Azure CLI with
+  `brew install azure-cli`.
 
 Open a new terminal after installation.
 

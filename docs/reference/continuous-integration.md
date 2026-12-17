@@ -17,7 +17,7 @@ eleventyNavigation:
 
 CI is the single entry point for application checks and development deployment.
 It calls reusable workflows named by capability, such as `check-dotnet.yml`,
-`lint-repository.yml` and `deploy-development.yml`. Documentation publishing
+`lint.yml` and `deploy-development.yml`. Documentation publishing
 remains separate. There is no release deployment workflow.
 
 Build, test and coverage steps live together in the .NET workflow rather than
