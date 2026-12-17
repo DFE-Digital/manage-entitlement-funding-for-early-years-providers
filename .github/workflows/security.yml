@@ -1,4 +1,4 @@
-name: Trivy Security Scan
+# Scans the repository for vulnerabilities and misconfigurations with Trivy and uploads the results.
 
 on:
   workflow_call:
@@ -21,8 +21,13 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
 
+      - name: Set up just
+        uses: extractions/setup-just@v4
+        with:
+          just-version: "1.59.0"
+
       - name: Restore NuGet Packages
-        run: dotnet restore
+        run: just restore
 
       # Pass 0: Print a full audit log of all detected licenses for visibility.
       - name: Print All Detected Licenses (Audit Log)

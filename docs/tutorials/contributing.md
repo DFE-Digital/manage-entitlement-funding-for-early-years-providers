@@ -47,14 +47,14 @@ CI checks the solution against `.editorconfig` after building. From the reposito
 root, run the same check locally:
 
 ```shell
-dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes --no-restore
+just lint-format
 ```
 
-This assumes dependencies have already been restored. Any required formatting
-changes cause a non-zero exit code and fail the CI build job. To apply fixes locally:
+Any required formatting changes cause a non-zero exit code and fail the CI build job.
+To apply fixes locally:
 
 ```shell
-dotnet format Dfe.ManageEntitlementFunding.slnx
+just lint-fix
 ```
 
 The check covers supported .NET formatting rules and analyzer diagnostics with
@@ -81,18 +81,13 @@ To perform more specific linting, run from the repository root:
 ```shell
 just lint-markdown
 just lint-yaml
+just lint-workflows
+just lint-format
 ```
 
-Lint errors fail the build without modifying files. To apply automatic fixes
-after installing dependencies:
-
-```shell
-npm --prefix docs run lint:md:fix
-just lint-yaml-fix
-```
-
-The YAML fix command installs its dependencies before applying fixes.
-
+Lint errors fail the build without modifying files. `just lint-fix` applies the
+automatic fixes for Markdown, YAML and .NET formatting after installing the
+documentation's dependencies.
 Some errors require manual fixes. The rules in the root
 `.markdownlint.json` are also used by the VS Code
 markdownlint extension.

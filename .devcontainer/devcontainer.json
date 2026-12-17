@@ -10,6 +10,9 @@
     },
     "ghcr.io/devcontainers/features/node:1": {
       "version": "24"
+    },
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "installBicep": true
     }
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
@@ -42,8 +45,13 @@
         "github.vscode-github-actions",
         "redhat.vscode-xml",
         "redhat.vscode-yaml",
-        "DavidAnson.vscode-markdownlint"
+        "DavidAnson.vscode-markdownlint",
+        "nefrob.vscode-just-syntax"
       ]
+    },
+    "jetbrains": {
+      "backend": "Rider",
+      "plugins": ["org.mvnsearch.plugins.justPlugin"]
     }
   }
 }

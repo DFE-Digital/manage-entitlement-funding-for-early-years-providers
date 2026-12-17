@@ -43,7 +43,7 @@ Choose one of the following.
    from the command palette.
 
 The recommended extensions (C#, C# Dev Kit, GitHub Actions, HashiCorp Terraform, Red Hat
-XML and YAML, markdownlint) are installed in the container automatically. VS Code forwards
+XML and YAML, markdownlint, Just syntax) are installed in the container automatically. VS Code forwards
 ports 7191 (web), 7168 (API) and 7284 (mock OIDC), all using HTTPS, to your host.
 Keep host ports 7191 and 7284 free rather than forwarding them to different local
 ports, so browser redirects use the same URLs as the apps.
@@ -53,7 +53,9 @@ ports, so browser redirects use the same URLs as the apps.
 1. Open the repository in Rider and open the `.devcontainer/devcontainer.json` file.
 2. Select the container icon in the gutter and choose **Create Dev Container and Mount Sources**,
    or use **Remote Development > Dev Containers** from the Welcome screen.
-3. Rider starts the container and opens a backend IDE inside it.
+3. Rider starts the container and opens a backend IDE inside it, with the
+   [Just plugin](https://plugins.jetbrains.com/plugin/18658-just) installed for `justfile`
+   highlighting and running recipes.
 
 Dev container support in Rider is version dependent; see the
 [JetBrains documentation](https://www.jetbrains.com/help/rider/Dev_Containers.html) for
@@ -138,14 +140,14 @@ or `503 Unhealthy` otherwise.
 
 ## Test and build
 
-Run the tests from the repository root:
+Run the lint, build and tests from the repository root:
 
 ```shell
-just test
+just verify
 ```
 
-Integration tests substitute SQLite and do not require SQL Server. Other tasks, including
-`just build`, `just check` and `just lint`, are listed in the `justfile`.
+Integration tests substitute SQLite and do not require SQL Server. Other tasks are
+listed by `just --list`.
 
 ## Inspect the database
 

@@ -1,4 +1,4 @@
-name: Deploy development
+# Deploys or destroys a development environment with Terraform; the caller chooses the operation and deployment name.
 
 on:
   workflow_call:
