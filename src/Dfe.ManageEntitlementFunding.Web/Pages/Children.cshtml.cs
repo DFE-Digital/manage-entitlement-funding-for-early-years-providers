@@ -1,5 +1,6 @@
 using Dfe.ManageEntitlementFunding.Contracts.Children;
 using Dfe.ManageEntitlementFunding.Web.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Dfe.ManageEntitlementFunding.Web.Pages;
@@ -18,7 +19,12 @@ public class ChildrenModel(ChildApiClient client, ProviderApiClient providerApiC
             ProviderName = name;
         }
         Children = await client.ListAsync(cancellationToken);
-
     }
 
+    public async Task<IActionResult> OnPostAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await client.DeleteAsync([userId], cancellationToken);
+
+        return RedirectToPage();
+    }
 }
