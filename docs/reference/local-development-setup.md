@@ -22,6 +22,8 @@ database and the development secrets that the dev container otherwise supplies.
   building and running the apps. `just lint-sdk` checks the devcontainer declaration
   stays aligned; update both versions together.
 - [just](https://just.systems/) - to orchestrate common tasks
+- [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+  (`pwsh`) - `just init` uses it to install the Chromium browser for the E2E tests
 - Node.js 24 LTS (which includes npm) - to build the documentation site and run the
   Markdown and YAML linters. The linters themselves are npm packages that the `just`
   recipes install for you (`npm ci`), so there is nothing extra to install
@@ -168,8 +170,10 @@ Run these tasks from the repository root.
 just init
 ```
 
-This command trusts the development HTTPS certificate, which may require
-confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+This command restores and builds the solution, trusts the development HTTPS certificate
+and installs the Chromium browser for the E2E tests. On Linux, installing Chromium also
+installs system packages, which may prompt for administrator privileges. Trusting the
+certificate may require confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 On Linux, trust is often only partial: `just init` prints a warning rather than failing. To
 have OpenSSL-based clients trust the certificate, add its directory to `SSL_CERT_DIR`, for
@@ -212,20 +216,13 @@ HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
 ### Setting up the E2E tests
 
 The E2E suite uses Chromium and expects the local web app, API and mock identity provider
-to be running. Playwright supports Windows, macOS and Linux.
+to be running. Playwright supports Windows, macOS and Linux. `just init` installs the
+matching Chromium version; after updating Playwright, run `just build-app` then
+`just setup-e2e` to install the new browser version.
 
-Install [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
-so that `pwsh` is available, then run:
-
-```shell
-just restore
-just build-app
-pwsh -File artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/debug/playwright.ps1 install --with-deps chromium
-```
-
-This builds the E2E project and installs the matching Chromium version. On Linux it also
-installs required system packages, which may prompt for administrator privileges.
-Repeat these commands after updating Playwright to install the matching browser version.
+Against localhost, the test browser ignores certificate errors, so it needs no extra
+certificate setup. The apps themselves still need the trusted development certificate
+from `just init`. Runs against a deployed URL validate certificates as normal.
 
 In separate terminals, start the API and web app as described above, then run the suite
 from the repository root:
@@ -251,13 +248,14 @@ just restore
 just build-app Release
 just test-unit Release --no-build --no-restore
 just test-integration Release --no-build --no-restore
+just trust-dev-cert
 just setup-e2e Release
 just test-e2e-local Release
 just deps-down
 ```
 
-`setup-e2e` trusts the HTTPS certificates and installs Chromium, requesting
-administrator privileges if required. The E2E recipe reads the generated
+These are the steps CI runs; `just init` combines most of them for a Debug build.
+The E2E recipe reads the generated
 `.devcontainer/.env` password and uses localhost SQL Server unless
 `ConnectionStrings__Funding` is already set. Ports 1433 and 7284 must be free.
 Use `just deps-logs` to diagnose startup problems and always run `just deps-down`

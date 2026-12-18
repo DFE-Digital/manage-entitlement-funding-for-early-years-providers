@@ -73,8 +73,10 @@ to initialize credentials/certificates and start SQL Server, database initializa
 and mock OIDC from `.devcontainer/compose.deps.yml`. No devcontainer image is built.
 These tests need no repository secrets, so they also run for forks.
 
-`just setup-e2e Release` trusts the development and mock certificates and installs
-Chromium on Linux (using administrator privileges if system packages are needed).
+`just trust-dev-cert` creates and trusts the HTTPS development certificate that the
+apps serve, and `just setup-e2e Release` installs Chromium and its system packages.
+The test browser ignores certificate errors on localhost, so it needs no certificate
+setup of its own.
 `just test-e2e-local Release` applies migrations without rebuilding, starts the
 Release API and Web apps, runs everything except `@deployed-identity`, then stops
 the apps. The job reports dependency logs on failure and always removes the

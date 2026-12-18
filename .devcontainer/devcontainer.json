@@ -19,7 +19,7 @@
     }
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
-  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postCreateCommand": "just init && just migrations update",
   "forwardPorts": [7191, 7168],
   "portsAttributes": {
     "7191": {

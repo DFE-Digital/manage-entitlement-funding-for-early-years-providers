@@ -43,7 +43,7 @@ jobs:
         run: just build-app Release
 
       - name: Install Chromium
-        run: pwsh -File artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/release/playwright.ps1 install --with-deps chromium
+        run: just setup-e2e Release
 
       # The package is deployed without waiting for the apps to start.
       - name: Wait for the web app

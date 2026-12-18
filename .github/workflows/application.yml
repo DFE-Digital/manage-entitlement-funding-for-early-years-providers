@@ -52,7 +52,10 @@ jobs:
       - name: Start test dependencies
         run: just deps-up
 
-      - name: Set up browser tests
+      - name: Trust the HTTPS development certificate
+        run: just trust-dev-cert
+
+      - name: Install Chromium
         run: just setup-e2e Release
 
       - name: Run local E2E tests
