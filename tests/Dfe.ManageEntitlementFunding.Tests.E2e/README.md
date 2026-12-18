@@ -53,6 +53,11 @@ Full debug command
 PWDEBUG=1 dotnet test --filter "DisplayName~Developer log in"
 ```
 
+Unless `TestSettings__TestUrl` is set, the E2E suite starts the API and web app
+in-process on their usual ports and expects the local SQL Server and mock identity
+provider to be running. See the [local development setup](../../docs/reference/local-development-setup.md#setting-up-the-e2e-tests)
+for the devcontainer prerequisites and commands.
+
 ## Writing tests
 
 ### Locate your element

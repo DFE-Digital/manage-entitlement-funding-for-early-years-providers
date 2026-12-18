@@ -1,3 +1,4 @@
+using Dfe.ManageEntitlementFunding.Tests.E2e.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Playwright;
 using Reqnroll;
@@ -11,6 +12,7 @@ internal sealed class PlaywrightSetupHooks
     private static TestSettings _settings = null!;
     private static IPlaywright? _playwrightInstance;
     private static IBrowser? _browser;
+    private static LocalApps? _localApps;
 
     [BeforeTestRun]
     public static async Task BeforeTestRun()
@@ -23,6 +25,12 @@ internal sealed class PlaywrightSetupHooks
 
         _settings = new TestSettings();
         configuration.GetSection(nameof(TestSettings)).Bind(_settings);
+
+        if (string.IsNullOrEmpty(_settings.TestUrl))
+        {
+            _localApps = await LocalApps.StartAsync();
+            _settings.TestUrl = LocalApps.WebUrl;
+        }
 
         _playwrightInstance = await Playwright.CreateAsync();
 
@@ -47,6 +55,11 @@ internal sealed class PlaywrightSetupHooks
         }
 
         _playwrightInstance?.Dispose();
+
+        if (_localApps is not null)
+        {
+            await _localApps.DisposeAsync();
+        }
     }
 
     private static async Task<IBrowser> LaunchBrowser(TestSettings settings, IPlaywright playwright, BrowserTypeLaunchOptions launchOptions)

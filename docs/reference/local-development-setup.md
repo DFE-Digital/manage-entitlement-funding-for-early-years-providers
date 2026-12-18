@@ -215,29 +215,36 @@ HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
 
 ### Setting up the E2E tests
 
-The E2E suite uses Chromium and expects the local web app, API and mock identity provider
-to be running. Playwright supports Windows, macOS and Linux. `just init` installs the
-matching Chromium version; after updating Playwright, run `just build-app` then
-`just setup-e2e` to install the new browser version.
+The E2E suite uses Chromium and needs the local SQL Server and mock identity provider,
+which the devcontainer or `just deps-up` provide. Playwright supports Windows, macOS
+and Linux. `just init` installs the matching Chromium version; after updating
+Playwright, run `just build-app` then `just setup-e2e` to install the new browser version.
 
 Against localhost, the test browser ignores certificate errors, so it needs no extra
 certificate setup. The apps themselves still need the trusted development certificate
 from `just init`. Runs against a deployed URL validate certificates as normal.
 
-In separate terminals, start the API and web app as described above, then run the suite
-from the repository root:
+Run the suite from the repository root:
 
 ```shell
 just test-e2e
 ```
 
-The tests target `https://localhost:7191` by default.
+The tests start the API and web app in their own process, on the same HTTPS ports as
+`just run` (7168 and 7191), apply any pending database migrations, then run every
+scenario except those tagged `@deployed-identity`, which expect the real DfE Sign-in.
+Stop any apps you started with `just run` first, or the ports clash. The recipe
+defaults to Debug and builds first; pass `Release --no-build --no-restore` to use an
+existing Release build. Other arguments go to Microsoft.Testing.Platform, for example
+to run a filtered test.
 
-Scenarios tagged `@deployed-identity` expect the real DfE Sign-in and fail against the
-local mock identity provider. `just test-e2e-local` runs everything else: it applies
-database migrations, starts the apps from the build output, runs the scenarios and
-stops the apps again. It defaults to Debug; pass `Release` to use an existing
-Release build without rebuilding.
+The API uses `ConnectionStrings__Funding` if it is set, as it is in the devcontainer.
+Otherwise it connects to localhost SQL Server with the password from the generated
+`.devcontainer/.env`. If `SSL_CERT_DIR` is not set, the recipe sets it to the .NET
+development, system and mock OIDC certificate directories, as the devcontainer does.
+
+To run the suite against apps that are already running, including a deployed
+environment, set `TestSettings__TestUrl`; the tests then start nothing.
 
 To reproduce the CI application tests on Linux with Docker Compose v2.20+, a POSIX
 shell and OpenSSL installed:
@@ -250,14 +257,12 @@ just test-unit Release --no-build --no-restore
 just test-integration Release --no-build --no-restore
 just trust-dev-cert
 just setup-e2e Release
-just test-e2e-local Release
+just test-e2e Release --no-build --no-restore
 just deps-down
 ```
 
 These are the steps CI runs; `just init` combines most of them for a Debug build.
-The E2E recipe reads the generated
-`.devcontainer/.env` password and uses localhost SQL Server unless
-`ConnectionStrings__Funding` is already set. Ports 1433 and 7284 must be free.
+Ports 1433, 7168, 7191 and 7284 must be free.
 Use `just deps-logs` to diagnose startup problems and always run `just deps-down`
 afterwards, including after a failure; it removes the containers and their SQL data.
 Do not run the standalone dependencies alongside an existing devcontainer project.

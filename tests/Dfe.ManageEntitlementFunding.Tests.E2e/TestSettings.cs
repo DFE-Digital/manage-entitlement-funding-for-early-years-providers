@@ -6,7 +6,8 @@ namespace Dfe.ManageEntitlementFunding.Tests.E2e;
 [SuppressMessage("ReSharper", "AutoPropertyCanBeMadeGetOnly.Global")]
 internal sealed class TestSettings
 {
-    public string TestUrl { get; set; } = "https://localhost:7191/";
+    // When empty, the tests run the API and web app in-process and target the local web app.
+    public string TestUrl { get; set; } = string.Empty;
     public string BasicAuthPassword { get; set; } = string.Empty;
     public string Browser { get; set; } = "chromium";
     public bool Headless { get; set; } = true;

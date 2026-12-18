@@ -59,7 +59,7 @@ jobs:
         run: just setup-e2e Release
 
       - name: Run local E2E tests
-        run: just test-e2e-local Release
+        run: just test-e2e Release --no-build --no-restore
 
       - name: Inspect coverage
         run: |

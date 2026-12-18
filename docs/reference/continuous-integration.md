@@ -77,9 +77,10 @@ These tests need no repository secrets, so they also run for forks.
 apps serve, and `just setup-e2e Release` installs Chromium and its system packages.
 The test browser ignores certificate errors on localhost, so it needs no certificate
 setup of its own.
-`just test-e2e-local Release` applies migrations without rebuilding, starts the
-Release API and Web apps, runs everything except `@deployed-identity`, then stops
-the apps. The job reports dependency logs on failure and always removes the
+`just test-e2e Release --no-build --no-restore` runs everything except
+`@deployed-identity` against the Release API and Web apps, which the tests host
+in-process with Kestrel on their usual ports after applying migrations. The job
+reports dependency logs on failure and always removes the
 containers with `just deps-down`. `just deps-logs` also shows their logs locally.
 Local E2E failures block packaging and deployment.
 

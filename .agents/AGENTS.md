@@ -31,7 +31,7 @@ lint-yaml                                    # Check YAML formatting with Pretti
 restore                                      # Restore NuGet packages for the solution.
 setup-e2e configuration="Debug"              # Install the Chromium version that the built E2E project expects, plus its system packages on Linux; run `just build-app` first.
 test-integration configuration="Debug" *args # Run the integration tests (SQLite in place of SQL Server) with coverage; extra arguments go to dotnet test.
-test-e2e-local configuration="Debug"         # Migrate the local database and run mock-identity E2E tests against an existing build (needs deps-up or the devcontainer).
+test-e2e configuration="Debug" *args         # Migrate the local database, then run the mock-identity E2E tests against in-process apps on the usual ports; extra arguments go to dotnet test.
 test-e2e-deployed                            # Run the E2E scenarios that suit a deployed environment; set TestSettings__TestUrl and TestSettings__BasicAuthPassword to target it.
 test-unit configuration="Debug" *args        # Run the unit tests with coverage; extra arguments go to dotnet test, e.g. `--no-build --no-restore`.
 validate-infrastructure                      # Validate the Bicep and Terraform configuration without deploying anything (needs az and terraform).
@@ -40,7 +40,6 @@ validate-infrastructure                      # Validate the Bicep and Terraform 
 db-shell *args                               # Open sqlcmd on the local Funding database (reads ConnectionStrings__Funding); extra arguments go to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
 lint-fix                                     # Apply automatic fixes for Markdown, YAML, .NET, Terraform and shell script issues.
 run project="Web"                            # Run an app over HTTPS: Web (default, with hot reload) or Api.
-test-e2e *args                               # Run the E2E tests against the local apps; extra arguments go to dotnet test.
 verify                                       # Run everything worth checking before a push: lint, then build and run the unit and integration tests in Debug.
 migrations ...                               # Manage EF Core migrations and the local database; run `just migrations` to list them.
 

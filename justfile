@@ -85,13 +85,6 @@ db-shell *args:
 [group('dev')]
 mod migrations
 
-# Run the E2E tests against the local apps; extra arguments go to dotnet test.
-[group('dev')]
-[positional-arguments]
-[working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
-test-e2e *args:
-    dotnet test "$@"
-
 # ---------------------------------------------------------------------------
 # ci: building blocks the pipeline calls; also runnable locally
 # ---------------------------------------------------------------------------
@@ -146,11 +139,13 @@ deps-down:
 setup-e2e configuration="Debug":
     pwsh -File "artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/{{lowercase(configuration)}}/playwright.ps1" install {{ if os() == "linux" { "--with-deps" } else { "" } }} chromium
 
-# Migrate the local database and run mock-identity E2E tests against an existing build (needs deps-up or the devcontainer).
+# Migrate the local database, then run the mock-identity E2E tests against in-process apps on the usual ports; extra arguments go to dotnet test.
 [group('ci')]
-[unix]
-test-e2e-local configuration="Debug":
-    .github/scripts/test-e2e-local.sh "{{configuration}}"
+[positional-arguments]
+[working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
+test-e2e configuration="Debug" *args:
+    shift; SSL_CERT_DIR="${SSL_CERT_DIR:-$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:{{justfile_directory()}}/.devcontainer/certs}" \
+    dotnet test --configuration "{{configuration}}" --filter-not-trait "Category=deployed-identity" "$@"
 
 # Run the E2E scenarios that suit a deployed environment; set TestSettings__TestUrl and TestSettings__BasicAuthPassword to target it.
 [group('ci')]
