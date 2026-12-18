@@ -45,8 +45,8 @@ database and the development secrets that the dev container otherwise supplies.
 <details>
 <summary>Windows (PowerShell)</summary>
 
-Recipes run in Git for Windows' `sh.exe`, so install [Git for Windows](https://git-scm.com/download/win)
-and choose the option that puts its Unix tools on `PATH`. `just doctor` checks that `sh.exe` is on `PATH`.
+Recipes run in Git for Windows' `sh.exe`, so install [Git for Windows](https://git-scm.com/download/win).
+There is no need to put all the unix tools on `PATH` but you'll need to add `C:\Program Files\Git\bin`.
 
 Install using [WinGet](https://learn.microsoft.com/windows/package-manager/winget/):
 
@@ -137,8 +137,9 @@ just doctor
 
 ## Authentication
 
-To provide authentication, use the DfE test instance (recommended) or configure
-a mock OIDC server such as that provided by the devcontainer.
+To provide authentication, use the DfE test instance (recommended when working outside
+the devcontainer) or configure a mock OIDC server such as that provided by the
+devcontainer.
 
 ## Database
 
@@ -189,11 +190,7 @@ just verify
 This requires actionlint, ShellCheck and Terraform, even if you are not changing workflows
 or infrastructure. It lints Markdown, YAML, workflows, shell scripts, Terraform and .NET formatting, then restores, builds and
 tests the app in Debug (unit and integration tests, with coverage collected into
-`coverage/`). Run `just --list` to see all recipes, which are grouped as `setup`,
-`dev` and `ci`. The `ci` recipes are the building blocks the pipeline runs, such as
-`just test-unit Release --no-build --no-restore`; they can also be run individually.
-CI additionally publishes coverage reports, enforces its coverage threshold,
-runs security scanning, and deploys documentation.
+`coverage/`).
 
 ### Running the apps
 
@@ -215,13 +212,7 @@ HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
 The E2E suite uses Chromium and expects the local web app, API and mock identity provider
 to be running. Playwright supports Windows, macOS and Linux.
 
-The devcontainer installs Chromium and its required system dependencies automatically
-during creation, alongside applying the database migrations. It also starts SQL Server
-and the mock identity provider. No separate browser installation step is needed. It also
-imports the development and mock identity provider certificates into the NSS store that
-Chromium uses on Linux, because Chromium ignores the .NET development certificate trust.
-
-Outside the devcontainer, install [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+Install [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
 so that `pwsh` is available, then run:
 
 ```shell
