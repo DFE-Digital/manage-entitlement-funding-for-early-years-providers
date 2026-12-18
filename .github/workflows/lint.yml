@@ -1,4 +1,4 @@
-name: Lint repository
+# Lints the repository's workflows, Markdown, YAML, Terraform and shell scripts. .NET formatting is checked in application.yml.
 
 on:
   workflow_call:
@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   lint:
+    name: Lint workflows, Markdown, YAML and Terraform
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -24,8 +25,13 @@ jobs:
           rm "$RUNNER_TEMP/actionlint.tar.gz"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      - name: Set up just
+        uses: extractions/setup-just@v4
+        with:
+          just-version: "1.59.0"
+
       - name: Lint workflows
-        run: actionlint -shellcheck=
+        run: just lint-workflows
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -34,10 +40,17 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
-      - name: Install lint dependencies
-        run: npm --prefix docs ci --ignore-scripts
+      - name: Lint Markdown
+        run: just lint-markdown
 
-      - name: Lint Markdown and YAML
-        run: |
-          npm --prefix docs run lint:md
-          npm --prefix docs run lint:yaml
+      - name: Lint YAML
+        run: just lint-yaml
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      - name: Lint Terraform
+        run: just lint-terraform

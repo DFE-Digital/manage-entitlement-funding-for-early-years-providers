@@ -19,13 +19,13 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   quality:
-    name: Repository lint
+    name: Lint
     if: github.event_name != 'pull_request_target'
-    uses: ./.github/workflows/lint-repository.yml
+    uses: ./.github/workflows/lint.yml
 
   app:
     name: Application
@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/check-dotnet.yml
+    uses: ./.github/workflows/application.yml
 
   security:
     name: Security
@@ -42,15 +42,15 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: ./.github/workflows/run-trivy-scan.yml
+    uses: ./.github/workflows/security.yml
 
   infrastructure:
     name: Infrastructure
     if: github.event_name != 'pull_request_target'
-    uses: ./.github/workflows/validate-infrastructure.yml
+    uses: ./.github/workflows/infrastructure.yml
 
   deploy-development:
-    name: Development deployment
+    name: Deploy
     needs: [quality, app, security, infrastructure]
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -62,7 +62,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: ./.github/workflows/deploy-development.yml
+    uses: ./.github/workflows/deploy.yml
     with:
       operation: deploy
       deployment: ${{ github.ref == 'refs/heads/main' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
@@ -71,7 +71,7 @@ jobs:
     secrets: inherit
 
   cleanup:
-    name: Remove PR deployment
+    name: Cleanup Deployment
     if: >-
       github.event_name == 'pull_request_target' &&
       github.event.action == 'closed' &&
@@ -80,5 +80,5 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: ./.github/workflows/cleanup-development.yml
+    uses: ./.github/workflows/cleanup-deployment.yml
     secrets: inherit

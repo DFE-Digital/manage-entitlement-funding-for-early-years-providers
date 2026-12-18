@@ -1,4 +1,4 @@
-name: Build, test and package .NET
+# Builds the .NET apps, checks formatting, runs the unit and integration tests, and publishes the deployment artifact.
 
 on:
   workflow_call:
@@ -12,7 +12,7 @@ env:
 
 jobs:
   build-app:
-    name: Build, test and package
+    name: Build, lint, test and package
     runs-on: ubuntu-22.04
     permissions:
       contents: read
@@ -41,7 +41,7 @@ jobs:
         run: just build-app Release
 
       - name: Check formatting
-        run: dotnet format Dfe.ManageEntitlementFunding.slnx --verify-no-changes --no-restore
+        run: just lint-format --no-restore
 
       - name: Run unit tests
         run: just test-unit Release --no-build --no-restore
@@ -83,7 +83,7 @@ jobs:
             Code coverage report
 
       - name: Create Html coverage report
-        uses: danielpalme/ReportGenerator-GitHub-Action@5.3.8
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.3
         if: always() && github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
         with:
           reports: "coverage/**/coverage.cobertura.xml"
@@ -91,7 +91,7 @@ jobs:
           reporttypes: "Html"
 
       - name: Upload coverage reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
         with:
           name: CoverageReports
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload deployment artifact
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deployment-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/deployment/*

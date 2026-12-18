@@ -1,5 +1,4 @@
-name: Terraform Cleanup
-run-name: Remove development deployment pr-${{ github.event.pull_request.number }}
+# Destroys the development deployment created for a pull request when it closes.
 
 on:
   workflow_call:
@@ -16,7 +15,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: ./.github/workflows/deploy-development.yml
+    uses: ./.github/workflows/deploy.yml
     with:
       operation: destroy
       deployment: pr-${{ github.event.pull_request.number }}

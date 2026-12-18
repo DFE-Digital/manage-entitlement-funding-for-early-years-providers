@@ -16,8 +16,8 @@ eleventyNavigation:
 | [workflow-docs.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-docs.yml) | Markdown lint and docs build for documentation-related PRs and pushes to `main` | GitHub Pages from `main` only |
 
 CI is the single entry point for application checks and development deployment.
-It calls reusable workflows named by capability, such as `check-dotnet.yml`,
-`lint-repository.yml` and `deploy-development.yml`. Documentation publishing
+It calls reusable workflows named by capability, such as `application.yml`,
+`lint.yml` and `deploy.yml`. Documentation publishing
 remains separate. There is no release deployment workflow.
 
 Build, test and coverage steps live together in the .NET workflow rather than
@@ -59,7 +59,7 @@ group, so closing a PR does not cancel its cleanup.
 
 ## Build once, deploy the tested package
 
-[check-dotnet.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/check-dotnet.yml)
+[application.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/application.yml)
 restores and builds the solution in Release once. Unit and integration tests use
 `--no-build --no-restore`. After successful tests and coverage checks,
 [package-dotnet.sh](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/scripts/package-dotnet.sh)
@@ -85,6 +85,18 @@ rather than rebuild it.
 
 Tests currently exercise build outputs, not the launched ZIP packages. Smoke or
 E2E tests against the published apps would be a separate verification stage.
+
+## Workflows call the justfile
+
+Workflow steps run `just` recipes from the `ci` group (see `just --list`) rather than
+repeating the underlying commands, so CI and local runs stay identical. `just verify`
+is the local pre-push equivalent, but CI runs its steps separately and does not call it.
+
+## Deployment concurrency
+
+CI no longer cancels an active run when a new commit arrives, so a deployment can
+finish and release its Terraform state lock. Azure state leases do not expire
+automatically.
 
 ## Validating workflows locally
 
