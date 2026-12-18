@@ -20,19 +20,23 @@ build-docs                                   # Install the locked npm dependenci
 lint                                         # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 lint-format *args                            # Check .NET formatting and analyzer fixes against .editorconfig; extra arguments go to dotnet format, e.g. `--no-restore`.
 lint-markdown                                # Lint Markdown files with markdownlint.
+lint-sdk                                     # Check that the devcontainer SDK matches global.json and uses latestPatch roll-forward.
 lint-shell                                   # Lint the tracked shell scripts with ShellCheck.
 lint-terraform                               # Check Terraform formatting.
 lint-workflows                               # Lint the GitHub Actions workflows with actionlint.
 lint-yaml                                    # Check YAML formatting with Prettier.
 restore                                      # Restore NuGet packages for the solution.
 test-integration configuration="Debug" *args # Run the integration tests (SQLite in place of SQL Server) with coverage; extra arguments go to dotnet test.
-test-e2e-local                               # Start the apps from the build output and run the E2E scenarios that use the local mock identity provider (needs the devcontainer services).
+test-e2e-local configuration="Debug"         # Migrate the local database and run mock-identity E2E tests against an existing build (needs deps-up or the devcontainer).
 test-e2e-deployed                            # Run the E2E scenarios that suit a deployed environment; set TestSettings__TestUrl and TestSettings__BasicAuthPassword to target it.
 test-unit configuration="Debug" *args        # Run the unit tests with coverage; extra arguments go to dotnet test, e.g. `--no-build --no-restore`.
 validate-infrastructure                      # Validate the Bicep and Terraform configuration without deploying anything (needs az and terraform).
 
 [dev]
 db-shell *args                               # Open sqlcmd on the local Funding database (reads ConnectionStrings__Funding); extra arguments go to sqlcmd, e.g. `just db-shell -Q "SELECT * FROM __EFMigrationsHistory"`.
+deps-up                                      # Initialize and start SQL Server and mock OIDC without the devcontainer (needs Docker Compose v2.20+).
+deps-logs                                    # Show SQL Server and mock OIDC logs without printing their environment.
+deps-down                                    # Stop and remove the standalone dependencies (deletes the local SQL container data).
 lint-fix                                     # Apply automatic fixes for Markdown, YAML, .NET, Terraform and shell script issues.
 run project="Web"                            # Run an app over HTTPS: Web (default, with hot reload) or Api.
 test-e2e *args                               # Run the E2E tests against the local apps; extra arguments go to dotnet test.
@@ -42,6 +46,7 @@ migrations ...                               # Manage EF Core migrations and the
 [setup]
 doctor                                       # Check that the required tools (dotnet, just, node, npm, actionlint) are installed at the minimum versions.
 init                                         # Restore NuGet packages and trust the HTTPS development certificate.
+setup-e2e configuration="Debug"              # Trust browser-test certificates and install Chromium from an existing build (Linux).
 trust-dev-cert                               # Trust the HTTPS development certificate; on Linux, exit code 4 (only partly trusted, e.g. SSL_CERT_DIR not set) is a warning.
 ```
 

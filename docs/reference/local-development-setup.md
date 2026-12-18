@@ -18,7 +18,9 @@ database and the development secrets that the dev container otherwise supplies.
 
 ## Prerequisites
 
-- .NET 10 SDK - for building and running the apps
+- .NET SDK matching `global.json` (or a later patch in the same feature band) - for
+  building and running the apps. `just lint-sdk` checks the devcontainer declaration
+  stays aligned; update both versions together.
 - [just](https://just.systems/) - to orchestrate common tasks
 - Node.js 24 LTS (which includes npm) - to build the documentation site and run the
   Markdown and YAML linters. The linters themselves are npm packages that the `just`
@@ -235,9 +237,32 @@ just test-e2e
 The tests target `https://localhost:7191` by default.
 
 Scenarios tagged `@deployed-identity` expect the real DfE Sign-in and fail against the
-local mock identity provider. `just test-e2e-local` runs everything else: it starts the
-apps from the build output, runs the scenarios and stops the apps again. It is what CI
-runs inside the devcontainer, so run `just build-app` first.
+local mock identity provider. `just test-e2e-local` runs everything else: it applies
+database migrations, starts the apps from the build output, runs the scenarios and
+stops the apps again. It defaults to Debug; pass `Release` to use an existing
+Release build without rebuilding.
+
+To reproduce the CI application tests on Linux with Docker Compose v2.20+, a POSIX
+shell and OpenSSL installed:
+
+```shell
+just deps-up
+just restore
+just build-app Release
+just test-unit Release --no-build --no-restore
+just test-integration Release --no-build --no-restore
+just setup-e2e Release
+just test-e2e-local Release
+just deps-down
+```
+
+`setup-e2e` trusts the HTTPS certificates and installs Chromium, requesting
+administrator privileges if required. The E2E recipe reads the generated
+`.devcontainer/.env` password and uses localhost SQL Server unless
+`ConnectionStrings__Funding` is already set. Ports 1433 and 7284 must be free.
+Use `just deps-logs` to diagnose startup problems and always run `just deps-down`
+afterwards, including after a failure; it removes the containers and their SQL data.
+Do not run the standalone dependencies alongside an existing devcontainer project.
 
 ### Troubleshooting
 

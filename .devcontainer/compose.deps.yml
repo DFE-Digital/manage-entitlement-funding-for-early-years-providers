@@ -1,0 +1,67 @@
+# Allow image builds before initializeCommand supplies the runtime credentials and UID.
+services:
+  mock-oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:6.1.1
+    user: "${MOCK_OIDC_UID:-1000}"
+    # Keep localhost issuer URLs identical for host and devcontainer clients.
+    network_mode: service:db
+    environment:
+      SERVER_PORT: "7284"
+      JSON_CONFIG_PATH: /app/config.json
+    volumes:
+      - ./mock-oidc-config.json:/app/config.json:ro
+      - ./certs:/app/certs:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--ca-certificate=/app/certs/mock-oidc.crt",
+          "--spider",
+          "https://localhost:7284/isalive",
+        ]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      db:
+        condition: service_started
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "127.0.0.1:1433:1433"
+      - "127.0.0.1:7284:7284"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-}"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1" > /dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      SQLCMDPASSWORD: "${MSSQL_SA_PASSWORD:-}"
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: /opt/mssql-tools18/bin/sqlcmd
+    command:
+      - -S
+      - db
+      - -U
+      - sa
+      - -C
+      - -b
+      - -Q
+      - "IF DB_ID(N'Funding') IS NULL CREATE DATABASE [Funding];"

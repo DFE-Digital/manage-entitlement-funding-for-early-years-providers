@@ -29,6 +29,8 @@ just migrations update
 ```
 
 This restores the EF tool and runs `dotnet ef database update` on the API project.
+It defaults to Debug. To use an existing Release build without rebuilding, run
+`just migrations update Release --no-build`.
 Run `just migrations` to list all the migration commands.
 
 Check which migrations are applied or pending:

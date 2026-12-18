@@ -62,21 +62,29 @@ group, so closing a PR does not cancel its cleanup.
 
 The E2E scenarios are tagged by the identity provider they need:
 
-- `@local-identity` scenarios use the mock OIDC server from the devcontainer.
+- `@local-identity` scenarios use the local mock OIDC server.
 - `@deployed-identity` scenarios expect the real DfE Sign-in test environment.
   Signing in with real credentials is not covered yet, so these only check that
   the start button hands over to DfE Sign-in.
 
-Every PR runs [e2e-container.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/e2e-container.yml),
-which starts the devcontainer on the runner and runs `just test-e2e-local` inside it
-(everything except `@deployed-identity`). It needs no secrets, so it also runs for forks.
-It does not run on `main`, where the deployed environment is tested instead.
+The application job runs local E2E tests on every PR, non-docs-only push to `main`
+and manual CI run. It builds Release once on the runner, then uses `just deps-up`
+to initialize credentials/certificates and start SQL Server, database initialization
+and mock OIDC from `.devcontainer/compose.deps.yml`. No devcontainer image is built.
+These tests need no repository secrets, so they also run for forks.
 
-The action builds the image before running the `initializeCommand` hook.
-Compose accepts an empty SQL Server password and defaults the mock OIDC UID to
-1000 for this build-only phase, which does not start services. Before starting
-services, the hook generates the ignored credentials and certificates and records
-the host UID; Compose then uses those values for the running containers.
+`just setup-e2e Release` trusts the development and mock certificates and installs
+Chromium on Linux (using administrator privileges if system packages are needed).
+`just test-e2e-local Release` applies migrations without rebuilding, starts the
+Release API and Web apps, runs everything except `@deployed-identity`, then stops
+the apps. The job reports dependency logs on failure and always removes the
+containers with `just deps-down`. `just deps-logs` also shows their logs locally.
+Local E2E failures block packaging and deployment.
+
+The devcontainer's `.devcontainer/compose.yml` includes the same dependency file.
+SQL Server owns the shared network namespace; mock OIDC and the devcontainer join
+it. SQL Server and OIDC ports are published only on host loopback, so runner and
+devcontainer clients use the same localhost addresses and OIDC issuer URL.
 
 After a deployment, [e2e-deployed.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/e2e-deployed.yml)
 waits for the web app to respond, then runs `just test-e2e-deployed` (everything except
@@ -87,7 +95,8 @@ This happens for `main` and for PRs labelled `deploy`.
 
 [application.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/application.yml)
 restores and builds the solution in Release once. Unit and integration tests use
-`--no-build --no-restore`. After successful tests and coverage checks,
+`--no-build --no-restore`, as do local E2E tests against the Release apps.
+After successful tests and coverage checks,
 [package-dotnet.sh](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/scripts/package-dotnet.sh)
 publishes API and Web with the same flags and packages their output into ZIP
 files. It compares the published first-party assemblies against the build outputs,
@@ -117,6 +126,17 @@ The deployed E2E tests are the check on the published apps.
 Workflow steps run `just` recipes from the `ci` group (see `just --list`) rather than
 repeating the underlying commands, so CI and local runs stay identical. `just verify`
 is the local pre-push equivalent, but CI runs its steps separately and does not call it.
+It does not start containers or run browser tests; run the Release sequence above
+to reproduce the local E2E stage.
+
+## SDK alignment
+
+`global.json` selects the SDK for local commands and `actions/setup-dotnet`.
+Its `latestPatch` roll-forward permits servicing patches within the specified
+feature band, not later feature bands. The devcontainer .NET feature declares the
+same SDK version explicitly. Update both declarations together: `just lint-sdk`
+checks equality and the roll-forward policy, and runs in `just lint`, `just verify`
+and the CI lint job.
 
 ## Deployment concurrency
 

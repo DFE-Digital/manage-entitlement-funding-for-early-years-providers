@@ -49,11 +49,6 @@ jobs:
     if: github.event_name != 'pull_request_target'
     uses: ./.github/workflows/infrastructure.yml
 
-  e2e-container:
-    name: E2E in devcontainer
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/e2e-container.yml
-
   deploy-development:
     name: Deploy
     needs: [quality, app, security, infrastructure]
