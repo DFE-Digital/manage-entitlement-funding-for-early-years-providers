@@ -91,7 +91,7 @@ jobs:
           reporttypes: "Html"
 
       - name: Upload coverage reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
         with:
           name: CoverageReports
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload deployment artifact
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deployment-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/deployment/*
