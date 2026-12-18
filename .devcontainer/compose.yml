@@ -1,3 +1,4 @@
+# Allow image builds before initializeCommand supplies the runtime credentials and UID.
 services:
   devcontainer:
     build:
@@ -11,14 +12,14 @@ services:
       ApiBaseUrl: https://localhost:7168
       AllowedOrigins__0: https://localhost:7191
       SSL_CERT_DIR: /home/vscode/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:/workspaces/manage-entitlement-funding-for-early-years-providers/.devcontainer/certs
-      ConnectionStrings__Funding: "Server=db;Database=Funding;User ID=sa;Password=${MSSQL_SA_PASSWORD:?Run sh .devcontainer/initialize.sh first};Encrypt=True;TrustServerCertificate=True"
+      ConnectionStrings__Funding: "Server=db;Database=Funding;User ID=sa;Password=${MSSQL_SA_PASSWORD:-};Encrypt=True;TrustServerCertificate=True"
     depends_on:
       db-init:
         condition: service_completed_successfully
 
   mock-oidc:
     image: ghcr.io/navikt/mock-oauth2-server:6.1.1
-    user: "${MOCK_OIDC_UID:?Run sh .devcontainer/initialize.sh first}"
+    user: "${MOCK_OIDC_UID:-1000}"
     network_mode: service:devcontainer
     environment:
       SERVER_PORT: "7284"
@@ -50,7 +51,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Run sh .devcontainer/initialize.sh first}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-}"
     healthcheck:
       test:
         - CMD-SHELL
@@ -63,7 +64,7 @@ services:
   db-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
-      SQLCMDPASSWORD: "${MSSQL_SA_PASSWORD:?Run sh .devcontainer/initialize.sh first}"
+      SQLCMDPASSWORD: "${MSSQL_SA_PASSWORD:-}"
     depends_on:
       db:
         condition: service_healthy

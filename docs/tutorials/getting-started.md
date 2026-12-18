@@ -23,7 +23,7 @@ you do not need to install them on your machine. To work without the dev contain
   [WSL](https://learn.microsoft.com/windows/wsl/install): clone the repository inside the WSL
   filesystem and open it from there (for example with VS Code's WSL integration), with Docker
   available in WSL.
-- Before the first build, a host-side initialization hook (`.devcontainer/initialize.sh`)
+- Before the first start, a host-side initialization hook (`.devcontainer/initialize.sh`)
   generates a random SQL Server password in the ignored `.devcontainer/.env` file. Later
   starts reuse that file. Do not commit it or delete it while reusing an existing SQL Server
   container.
@@ -80,7 +80,9 @@ uncommitted change. Published Docker ports also require changing the apps' HTTPS
 launch-profile bind addresses from `localhost` to `0.0.0.0` locally; continue to
 open them in the browser using `https://localhost`.
 
-When using Docker Compose directly, run `sh .devcontainer/initialize.sh` first.
+When using Docker Compose directly, run `sh .devcontainer/initialize.sh` before
+starting services. Image builds do not need initialization, but SQL Server will
+reject an empty password at startup.
 
 ## What the devcontainer sets up
 

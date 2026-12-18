@@ -72,6 +72,12 @@ which starts the devcontainer on the runner and runs `just test-e2e-local` insid
 (everything except `@deployed-identity`). It needs no secrets, so it also runs for forks.
 It does not run on `main`, where the deployed environment is tested instead.
 
+The action builds the image before running the `initializeCommand` hook.
+Compose accepts an empty SQL Server password and defaults the mock OIDC UID to
+1000 for this build-only phase, which does not start services. Before starting
+services, the hook generates the ignored credentials and certificates and records
+the host UID; Compose then uses those values for the running containers.
+
 After a deployment, [e2e-deployed.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/e2e-deployed.yml)
 waits for the web app to respond, then runs `just test-e2e-deployed` (everything except
 `@local-identity`) against the deployed URL using the development Basic Auth password.
