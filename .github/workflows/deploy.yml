@@ -1,4 +1,4 @@
-name: Terraform Deployment
+# Deploys or destroys a development environment with Terraform; the caller chooses the operation and deployment name.
 
 on:
   workflow_call:
@@ -12,6 +12,11 @@ on:
         type: string
       source-ref:
         required: true
+        type: string
+      artifact-id:
+        description: Deployment artifact from the application build in this run (deploy only)
+        required: false
+        default: ""
         type: string
 permissions:
   contents: read
@@ -57,6 +62,37 @@ jobs:
         with:
           ref: ${{ inputs.source-ref }}
           persist-credentials: false
+
+      - name: Require deployment artifact
+        if: inputs.operation == 'deploy'
+        working-directory: .
+        env:
+          ARTIFACT_ID: ${{ inputs.artifact-id }}
+        run: |
+          if [ -z "$ARTIFACT_ID" ]; then
+            echo "::error::Deploy requires an artifact from the application build."
+            exit 1
+          fi
+
+      - name: Download tested application
+        if: inputs.operation == 'deploy'
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.artifact-id }}
+          path: artifacts/deployment
+          merge-multiple: true
+
+      - name: Verify deployment package
+        if: inputs.operation == 'deploy'
+        working-directory: ./artifacts/deployment
+        env:
+          SOURCE_REF: ${{ inputs.source-ref }}
+        run: |
+          sha256sum --check SHA256SUMS
+          jq -e --arg commit "$SOURCE_REF" --arg run_id "$GITHUB_RUN_ID" \
+            '.commit == $commit and .run_id == $run_id and .configuration == "Release"' build-metadata.json
+          test -s Api.zip && test -s Web.zip && test -s efbundle
+          chmod +x efbundle
 
       - name: Azure Login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
@@ -143,12 +179,6 @@ jobs:
       - name: Terraform Apply
         run: terraform apply -input=false -auto-approve main.tfplan
 
-      - name: Setup .NET
-        if: ${{ inputs.operation == 'deploy' }}
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
       - name: Apply database migrations (EF Core bundle)
         if: ${{ inputs.operation == 'deploy' }}
         working-directory: .
@@ -163,19 +193,13 @@ jobs:
           echo "::add-mask::$CONNECTION_STRING"
           export ConnectionStrings__Funding="$CONNECTION_STRING"
 
-          dotnet tool restore
-          dotnet restore src/Dfe.ManageEntitlementFunding.Api
-          dotnet ef migrations bundle \
-            --project src/Dfe.ManageEntitlementFunding.Api \
-            --self-contained -r linux-x64 --output publish/efbundle --force
-
           az sql server firewall-rule create --resource-group "$RG_NAME" --server "$SQL_SERVER" \
             --name "github-runner-migrations" --start-ip-address "$WORKER_IP" --end-ip-address "$WORKER_IP"
           trap 'az sql server firewall-rule delete --resource-group "$RG_NAME" --server "$SQL_SERVER" --name github-runner-migrations' EXIT
 
-          ./publish/efbundle --connection "$CONNECTION_STRING"
+          ./artifacts/deployment/efbundle --connection "$CONNECTION_STRING"
 
-      - name: Publish and deploy apps
+      - name: Deploy packaged apps
         if: ${{ inputs.operation == 'deploy' }}
         working-directory: .
         env:
@@ -188,10 +212,8 @@ jobs:
           for project in Api:"$API_APP" Web:"$WEB_APP"; do
             name=${project%%:*}
             app=${project#*:}
-            dotnet publish "src/Dfe.ManageEntitlementFunding.$name" -c Release -o "publish/$name"
-            (cd "publish/$name" && zip -qr "../$name.zip" .)
             az webapp deploy --resource-group "$RG_NAME" --name "$app" \
-              --src-path "publish/$name.zip" --type zip --async true --track-status false --clean true
+              --src-path "artifacts/deployment/$name.zip" --type zip --async true --track-status false --clean true
           done
 
           echo "Web URL: $(terraform -chdir="$TF_DIR" output -raw web_url)" >> "$GITHUB_STEP_SUMMARY"

@@ -58,7 +58,8 @@ security limits, see the [development deployment reference](../reference/develop
 
 1. Review the infrastructure changes before triggering deployment.
 2. Open or update a trusted, same-repository, non-draft PR to deploy its site.
-   Updates to `main` deploy the persistent site.
+   This includes documentation-only PR updates. Updates to `main` deploy the
+   persistent site unless all changed files are documentation.
 3. Once deployed, the workflow outputs the web url in the job summary.
 4. Access the web site and use HTTP basic auth for the initial gate.
 5. Follow the application sign-in flow using a DfE Sign-in test account. Verify

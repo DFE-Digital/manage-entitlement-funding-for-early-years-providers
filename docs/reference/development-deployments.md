@@ -74,11 +74,26 @@ required. There is no client-IP rule for direct developer access. Private networ
 managed identity and a least-privilege application database user remain future deployment
 design work before using real data.
 
-Before deploying the apps, the workflow builds and runs an EF Core migration bundle.
-It reads the connection string from Terraform and exports `ConnectionStrings__Funding`
-so EF can construct the context while building the bundle, then passes the same value
-to the bundle's `--connection` option when applying migrations. The runner's SQL firewall
-rule is removed when the migration step exits.
+The application workflow builds in Release, runs tests without rebuilding, then
+publishes API and Web with `--no-build --no-restore`. It checks that published
+first-party assemblies match the tested build outputs. It also creates a
+self-contained Linux EF Core migration bundle with `--configuration Release --no-build`,
+using placeholder configuration, without database access or deployment credentials.
+EF tooling separately compiles the migration host and its runtime-specific project
+dependencies, including the API. These are separate from the tested deployment
+ZIPs; the tested application assembly checksums must remain unchanged.
+
+API/Web ZIPs and the migration bundle are uploaded as one immutable artifact with
+commit/run metadata and SHA-256 checksums. Deployment receives that artifact's ID
+from the application job and downloads it from the current workflow run, verifying
+its checksums and source commit/run before Azure login. Application code is not
+restored, built or published during deployment.
+
+Deployment reads the connection string from Terraform, exports
+`ConnectionStrings__Funding`, and passes it to the downloaded bundle's
+`--connection` option when applying migrations. The runner's SQL firewall rule is
+removed when the migration step exits. Destroy operations do not download or run
+application artifacts.
 
 `/health` remains a dependency-free liveness check. `/health/ready` checks database
 connectivity through the application's EF context, returning `200 Healthy` or
@@ -165,6 +180,16 @@ the API, avoiding a dependency cycle. If the hosting model or hostname conventio
 changes, revisit both the URL and these ingress rules.
 
 ## Pipeline trust and teardown
+
+The `workflow-ci.yml` entry point calls reusable validation and deployment workflows.
+Documentation has a separate `workflow-docs.yml` workflow. See the
+[continuous integration reference](continuous-integration.md) for workflow triggers
+and branch-protection checks.
+Application deployment waits for repository lint, application tests, security
+scanning and infrastructure validation to pass. Every PR runs these checks, including
+documentation-only PRs. Documentation-only pushes skip application deployment.
+Pushes to `main` deploy to the main instance; eligible PRs deploy to their
+`pr-<number>` instance. There is no release deployment workflow.
 
 Only trusted same-repository, non-draft PRs deploy automatically. Fork PRs do not.
 

@@ -1,4 +1,4 @@
-name: Publish documentation
+name: Documentation
 
 on:
   push:
@@ -7,15 +7,15 @@ on:
       - "docs/**"
       - "**/*.md"
       - ".markdownlint*"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/workflow-docs.yml"
       - "justfile"
   pull_request:
-    branches: ["main"]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "docs/**"
       - "**/*.md"
       - ".markdownlint*"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/workflow-docs.yml"
       - "justfile"
   workflow_dispatch:
 
@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   build:
+    name: Build documentation
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -45,7 +46,7 @@ jobs:
         with:
           just-version: "1.59.0"
 
-      - name: Lint Markdown and build documentation
+      - name: Build documentation
         run: just build-docs
 
       - name: Upload Pages artifact
@@ -55,6 +56,7 @@ jobs:
           path: artifacts/docs
 
   deploy:
+    name: Publish documentation
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
