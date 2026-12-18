@@ -83,7 +83,7 @@ jobs:
             Code coverage report
 
       - name: Create Html coverage report
-        uses: danielpalme/ReportGenerator-GitHub-Action@5.3.8
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.3
         if: always() && github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
         with:
           reports: "coverage/**/coverage.cobertura.xml"
