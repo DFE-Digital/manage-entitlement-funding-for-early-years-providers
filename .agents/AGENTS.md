@@ -23,7 +23,6 @@ deps-down                                    # Stop and remove the standalone de
 lint                                         # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 lint-format *args                            # Check .NET formatting and analyzer fixes against .editorconfig; extra arguments go to dotnet format, e.g. `--no-restore`.
 lint-markdown                                # Lint Markdown files with markdownlint.
-lint-sdk                                     # Check that the devcontainer SDK matches global.json and uses latestPatch roll-forward.
 lint-shell                                   # Lint the tracked shell scripts with ShellCheck.
 lint-terraform                               # Check Terraform formatting.
 lint-workflows                               # Lint the GitHub Actions workflows with actionlint.

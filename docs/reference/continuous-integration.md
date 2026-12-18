@@ -132,15 +132,6 @@ is the local pre-push equivalent, but CI runs its steps separately and does not 
 It does not start containers or run browser tests; run the Release sequence above
 to reproduce the local E2E stage.
 
-## SDK alignment
-
-`global.json` selects the SDK for local commands and `actions/setup-dotnet`.
-Its `latestPatch` roll-forward permits servicing patches within the specified
-feature band, not later feature bands. The devcontainer .NET feature declares the
-same SDK version explicitly. Update both declarations together: `just lint-sdk`
-checks equality and the roll-forward policy, and runs in `just lint`, `just verify`
-and the CI lint job.
-
 ## Deployment concurrency
 
 CI no longer cancels an active run when a new commit arrives, so a deployment can

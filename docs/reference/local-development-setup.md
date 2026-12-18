@@ -18,9 +18,7 @@ database and the development secrets that the dev container otherwise supplies.
 
 ## Prerequisites
 
-- .NET SDK matching `global.json` (or a later patch in the same feature band) - for
-  building and running the apps. `just lint-sdk` checks the devcontainer declaration
-  stays aligned; update both versions together.
+- .NET 10 SDK - for building and running the apps
 - [just](https://just.systems/) - to orchestrate common tasks
 - [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
   (`pwsh`) - `just init` uses it to install the Chromium browser for the E2E tests

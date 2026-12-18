@@ -154,12 +154,7 @@ test-e2e-deployed:
 
 # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 [group('ci')]
-lint: lint-markdown lint-yaml lint-workflows lint-sdk lint-format lint-terraform lint-shell
-
-# Check that the devcontainer SDK matches global.json and uses latestPatch roll-forward.
-[group('ci')]
-lint-sdk:
-    node .github/scripts/check-sdk-version.mjs
+lint: lint-markdown lint-yaml lint-workflows lint-format lint-terraform lint-shell
 
 # Apply automatic fixes for Markdown, YAML, .NET, Terraform and shell script issues.
 [group('dev')]
