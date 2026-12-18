@@ -1,0 +1,5 @@
+paths:
+  .github/workflows/deploy.yml:
+    ignore:
+      # GitHub supports queue: max; actionlint 1.7.12 does not yet recognise it.
+      - '^unexpected key "queue" for "concurrency" section\. expected one of "cancel-in-progress", "group"$'

@@ -10,23 +10,30 @@
     },
     "ghcr.io/devcontainers/features/node:1": {
       "version": "24"
+    },
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "installBicep": true
     }
-  },
-  "containerEnv": {
-    "ASPNETCORE_ENVIRONMENT": "Development",
-    "ApiBaseUrl": "http://localhost:5095",
-    "AllowedOrigins__0": "http://localhost:5286"
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
   "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "forwardPorts": [5286, 5095],
+  "forwardPorts": [7191, 7168, 7284],
   "portsAttributes": {
-    "5286": {
+    "7191": {
       "label": "Web app",
+      "protocol": "https",
+      "requireLocalPort": true,
       "onAutoForward": "openBrowser"
     },
-    "5095": {
+    "7168": {
       "label": "API",
+      "protocol": "https",
+      "onAutoForward": "notify"
+    },
+    "7284": {
+      "label": "Mock OIDC",
+      "protocol": "https",
+      "requireLocalPort": true,
       "onAutoForward": "notify"
     }
   },
@@ -38,8 +45,13 @@
         "github.vscode-github-actions",
         "redhat.vscode-xml",
         "redhat.vscode-yaml",
-        "DavidAnson.vscode-markdownlint"
+        "DavidAnson.vscode-markdownlint",
+        "nefrob.vscode-just-syntax"
       ]
+    },
+    "jetbrains": {
+      "backend": "Rider",
+      "plugins": ["org.mvnsearch.plugins.justPlugin"]
     }
   }
 }

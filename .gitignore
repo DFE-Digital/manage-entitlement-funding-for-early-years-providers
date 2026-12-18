@@ -256,6 +256,7 @@ ServiceFabricBackup/
 
 # SQL Server files
 .devcontainer/.env
+.devcontainer/certs/
 *.mdf
 *.ldf
 *.ndf

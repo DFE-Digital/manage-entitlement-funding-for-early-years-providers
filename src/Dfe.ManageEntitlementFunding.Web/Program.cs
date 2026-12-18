@@ -1,15 +1,12 @@
 using Dfe.ManageEntitlementFunding.Web;
 using Dfe.ManageEntitlementFunding.Web.Services;
+using Duende.AccessTokenManagement.OpenIdConnect;
 using GovUk.Frontend.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 var builder = WebApplication.CreateBuilder(args);
-
-if (!builder.Environment.IsDevelopment() && builder.Configuration["DevelopmentJwt:SigningKey"] is not null)
-{
-    throw new InvalidOperationException("DevelopmentJwt:SigningKey must not be configured outside Development.");
-}
 
 ConfigureAuthentication(builder);
 
@@ -77,6 +74,7 @@ app.UseRouting();
 app.UseCors("AllowWebClient");
 
 app.UseAuthentication();
+app.UseMiddleware<ReauthenticationMiddleware>();
 app.UseAuthorization();
 
 app.UseGovUkFrontend();
@@ -97,43 +95,34 @@ app.Run();
 
 static void ConfigureAuthentication(WebApplicationBuilder builder)
 {
-    var isDsiConfigured = !string.IsNullOrEmpty(builder.Configuration["DfESignIn:Authority"]);
-
-    if (!isDsiConfigured && !builder.Environment.IsDevelopment())
-    {
-        throw new ApplicationException("DfE Sign-In must be configured for non-development environments.");
-    }
-
-    var authBuilder = builder.Services.AddAuthentication(options =>
+    builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = isDsiConfigured
-        ? OpenIdConnectDefaults.AuthenticationScheme
-        : CookieAuthenticationDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     })
     .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
     {
-        options.LoginPath = isDsiConfigured ? "/Dashboard" : "/DevLogin";
+        options.LoginPath = "/Dashboard";
         options.AccessDeniedPath = "/UnlinkedAccountHolding"; // holding page for unlinked user identities
+    })
+    .AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
+    {
+        builder.Configuration
+            .GetSection("DfESignIn")
+            .Bind(options);
+        options.ResponseType = "code";
+
+        // For consistency with other services that use DfE Sign-in
+        options.CallbackPath = "/auth/cb";
+
+        options.SaveTokens = true; // saves access_token in authentication session
+        options.Scope.Add("openid");
+        options.Scope.Add("profile");
+        options.Scope.Add("email");
+        options.Scope.Add("organisation");
+        options.Scope.Add("offline_access"); // required for a refresh token
     });
 
-    if (isDsiConfigured)
-    {
-        authBuilder.AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
-        {
-            options.Authority = builder.Configuration["DfESignIn:Authority"];
-            options.ClientId = builder.Configuration["DfESignIn:ClientId"];
-            options.ClientSecret = builder.Configuration["DfESignIn:ClientSecret"];
-            options.ResponseType = "code";
-
-            // For consistency with other services that use DfE Sign-in
-            options.CallbackPath = "/auth/cb";
-
-            options.SaveTokens = true; // saves access_token in authentication session
-            options.Scope.Add("openid");
-            options.Scope.Add("profile");
-            options.Scope.Add("email");
-            options.Scope.Add("organisation");
-        });
-    }
+    // Refreshes the saved access token using the refresh token when it nears expiry
+    builder.Services.AddOpenIdConnectAccessTokenManagement();
 }

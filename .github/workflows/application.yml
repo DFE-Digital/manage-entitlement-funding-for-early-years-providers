@@ -1,0 +1,117 @@
+# Builds the .NET apps, checks formatting, runs the unit and integration tests, and publishes the deployment artifact.
+
+on:
+  workflow_call:
+    outputs:
+      artifact-id:
+        description: Immutable deployment artifact produced by this run
+        value: ${{ jobs.build-app.outputs.artifact-id }}
+
+env:
+  URL: "http://127.0.0.1:5000"
+
+jobs:
+  build-app:
+    name: Build, lint, test and package
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Set up just
+        uses: extractions/setup-just@v4
+        with:
+          just-version: "1.59.0"
+
+      - name: Restore
+        run: just restore
+
+      - name: Build
+        run: just build-app Release
+
+      - name: Check formatting
+        run: just lint-format --no-restore
+
+      - name: Run unit tests
+        run: just test-unit Release --no-build --no-restore
+
+      - name: Run integration tests
+        run: just test-integration Release --no-build --no-restore
+
+      - name: Inspect coverage
+        run: |
+          for f in coverage/**/coverage.cobertura.xml; do
+            echo "===== $f ====="
+            grep -E '<coverage|<package ' "$f" | head -20
+          done
+
+      - name: Code Coverage Summary Report
+        uses: irongut/CodeCoverageSummary@v1.3.0
+        if: github.actor != 'dependabot[bot]'
+        with:
+          filename: coverage/**/coverage.cobertura.xml
+          badge: true
+          fail_below_min: true
+          format: markdown
+          hide_branch_rate: false
+          hide_complexity: true
+          indicators: true
+          output: both
+          thresholds: "40 40"
+
+      - name: Add Coverage PR Comment
+        uses: marocchino/sticky-pull-request-comment@v2
+        if: >-
+          github.actor != 'dependabot[bot]' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          recreate: true
+          path: code-coverage-results.md
+          message: |
+            Code coverage report
+
+      - name: Create Html coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.3
+        if: always() && github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
+        with:
+          reports: "coverage/**/coverage.cobertura.xml"
+          targetdir: "CoverageReports"
+          reporttypes: "Html"
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v7
+        if: always() && github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
+        with:
+          name: CoverageReports
+          path: CoverageReports
+
+      - name: Write to Job Summary
+        if: github.actor != 'dependabot[bot]' && github.event_name == 'pull_request'
+        run: cat code-coverage-results.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Package tested application
+        env:
+          # EF needs configuration to construct the context, but packaging never connects to a database.
+          ConnectionStrings__Funding: "Server=localhost;Database=Funding;Integrated Security=true;TrustServerCertificate=true"
+          DfESignIn__Authority: https://test-oidc.signin.education.gov.uk
+        run: bash .github/scripts/package-dotnet.sh
+
+      - name: Upload deployment artifact
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: deployment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/deployment/*
+          if-no-files-found: error

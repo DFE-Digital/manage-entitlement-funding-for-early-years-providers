@@ -43,7 +43,7 @@ If using GitHub Actions or Azure Pipelines for deployment builds, declare the va
 globally at the top of the workflow file:
 
 ```yaml
-# .github/workflows/ci.yml
+# .github/workflows/workflow-ci.yml
 env:
   DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
 ```

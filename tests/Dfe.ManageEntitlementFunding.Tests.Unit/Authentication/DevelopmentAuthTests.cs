@@ -3,13 +3,16 @@ extern alias Web;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Web::Dfe.ManageEntitlementFunding.Web;
 
 namespace Dfe.ManageEntitlementFunding.Tests.Unit.Authentication;
@@ -21,7 +24,7 @@ public sealed class DevelopmentAuthTests
 
     [TestMethod]
     [DataRow("/")]
-    [DataRow("/DevLogin")]
+    [DataRow("/Dashboard")]
     [DataRow("/assets/styles.css")]
     [DataRow("/robots.txt")]
     [DataRow("/health")]
@@ -66,7 +69,7 @@ public sealed class DevelopmentAuthTests
             scheme,
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{Password}")));
 
-        using var response = await client.GetAsync("/DevLogin");
+        using var response = await client.GetAsync("/Dashboard");
 
         Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -107,7 +110,7 @@ public sealed class DevelopmentAuthTests
     }
 
     [TestMethod]
-    [DataRow("/DevLogin")]
+    [DataRow("/Dashboard")]
     [DataRow("/assets/images/favicon.ico")]
     public async Task WebApplication_WithoutCredentials_ChallengesPagesAndAssets(string path)
     {
@@ -125,7 +128,7 @@ public sealed class DevelopmentAuthTests
     }
 
     [TestMethod]
-    public async Task WebApplication_WithCorrectPassword_PreservesSimulatedLogin()
+    public async Task WebApplication_WithCorrectPassword_ChallengesThroughOidc()
     {
         await using var factory = new DevelopmentWebFactory();
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -137,12 +140,13 @@ public sealed class DevelopmentAuthTests
             "Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"developer:{Password}")));
 
-        using var response = await client.GetAsync("/DevLogin");
+        using var response = await client.GetAsync("/Dashboard");
 
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.AreEqual("https://identity.example.test/auth", response.Headers.Location?.GetLeftPart(UriPartial.Path));
     }
 
-    private sealed class DevelopmentWebFactory : WebApplicationFactory<Web::Dfe.ManageEntitlementFunding.Web.Pages.DevLoginModel>
+    private sealed class DevelopmentWebFactory : WebApplicationFactory<Web::Dfe.ManageEntitlementFunding.Web.Pages.IndexModel>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -152,7 +156,17 @@ public sealed class DevelopmentAuthTests
                     new Dictionary<string, string?>
                     {
                         ["DevelopmentBasicAuthEnabled"] = "true",
-                        ["DevelopmentBasicAuthPassword"] = Password
+                        ["DevelopmentBasicAuthPassword"] = Password,
+                        ["DfESignIn:Authority"] = "https://identity.example.test",
+                        ["DfESignIn:ClientId"] = "test-client",
+                        ["DfESignIn:ClientSecret"] = "test-secret"
+                    }));
+            builder.ConfigureTestServices(services =>
+                services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
+                    options.Configuration = new OpenIdConnectConfiguration
+                    {
+                        AuthorizationEndpoint = "https://identity.example.test/auth",
+                        TokenEndpoint = "https://identity.example.test/token"
                     }));
         }
     }
@@ -171,6 +185,7 @@ public sealed class DevelopmentAuthTests
                     ["DevelopmentBasicAuthPassword"] = password
                 }))
             .ConfigureWebHost(web => web
+                .UseEnvironment(environment)
                 .UseTestServer()
                 .Configure(app =>
                 {

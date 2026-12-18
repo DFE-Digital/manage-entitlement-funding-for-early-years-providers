@@ -1,10 +1,8 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
+using Dfe.ManageEntitlementFunding.Api.Authentication;
 using Dfe.ManageEntitlementFunding.Api.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -16,14 +14,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Dfe.ManageEntitlementFunding.Api.Integration.Tests;
 
 [TestClass]
 public sealed class ApiIntegrationTests(TestContext testContext)
 {
-    public const string SigningKey = "integration-test-signing-key-with-at-least-32-bytes";
     private static readonly string[] _expectedDevUserChildren = ["Ada", "Seeded Child"];
     private static readonly string[] _expectedOtherUserChildren = ["Grace"];
 
@@ -34,10 +32,11 @@ public sealed class ApiIntegrationTests(TestContext testContext)
         using var factory = baseFactory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
+            builder.UseSetting("DfESignIn:Authority", "https://identity.example.test");
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["DevelopmentJwt:SigningKey"] = null,
+                    ["DfESignIn:Authority"] = "https://identity.example.test",
                     ["ConnectionStrings:Funding"] = "Server=localhost;Database=Funding;Integrated Security=true;TrustServerCertificate=true"
                 }));
         });
@@ -108,7 +107,7 @@ public sealed class ApiIntegrationTests(TestContext testContext)
         });
 
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateAccessToken());
+            new AuthenticationHeaderValue("Bearer", "integration-test-user");
 
         using var response = await client.GetAsync("/api/providers/my-providers");
 
@@ -154,6 +153,7 @@ public sealed class ApiIntegrationTests(TestContext testContext)
         Assert.AreSequenceEqual(_expectedDevUserChildren, await ApiIntegrationTestsHelpers.ListNamesAsync(devUser));
         Assert.AreSequenceEqual(_expectedOtherUserChildren, await ApiIntegrationTestsHelpers.ListNamesAsync(otherUser));
     }
+
 
     [TestMethod]
     public async Task Children_DeleteWithoutToken_ReturnsUnauthorized()
@@ -281,30 +281,38 @@ public sealed class ApiIntegrationTests(TestContext testContext)
         Assert.DoesNotContain(childToDelete, children);
     }
 
-
-    private static string CreateAccessToken(string userId = "integration-test-user")
+    private static HttpClient CreateClientFor(WebApplicationFactory<Program> factory, string userId)
     {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            claims: [new Claim("sub", userId)],
-            expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: credentials);
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", userId);
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        return client;
     }
 
-    private static WebApplicationFactory<Program> CreateFactory(WebApplicationFactory<Program> baseFactory, SqliteConnection? connection = null) =>
+
+    private static WebApplicationFactory<Program> CreateFactory(
+        WebApplicationFactory<Program> baseFactory, SqliteConnection? connection = null) =>
         baseFactory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("DfESignIn:Authority", "https://identity.example.test");
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["DevelopmentJwt:SigningKey"] = SigningKey
+                    ["DfESignIn:Authority"] = "https://identity.example.test"
                 }));
             builder.ConfigureTestServices(services =>
             {
+                services.RemoveAll<IConfigurationManager<OpenIdConnectConfiguration>>();
+                services.AddSingleton<IConfigurationManager<OpenIdConnectConfiguration>>(
+                    new StaticConfigurationManager<OpenIdConnectConfiguration>(
+                        new OpenIdConnectConfiguration { UserInfoEndpoint = "https://identity.example.test/me" }));
+                services.AddHttpClient(DsiUserInfoAuthenticationHandler.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => new UserInfoStub());
                 services.RemoveAll<DbContextOptions<FundingDbContext>>();
                 services.RemoveAll<IDbContextOptionsConfiguration<FundingDbContext>>();
                 services.AddDbContext<FundingDbContext>(options =>
@@ -321,16 +329,13 @@ public sealed class ApiIntegrationTests(TestContext testContext)
             });
         });
 
-    private static HttpClient CreateClientFor(WebApplicationFactory<Program> factory, string userId)
+    private sealed class UserInfoStub : HttpMessageHandler
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateAccessToken(userId));
-
-        return client;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { sub = request.Headers.Authorization?.Parameter })
+            });
     }
 
     public TestContext TestContext { get; set; } = testContext;
