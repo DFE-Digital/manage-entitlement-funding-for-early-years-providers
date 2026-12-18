@@ -13,6 +13,9 @@
     },
     "ghcr.io/devcontainers/features/azure-cli:1": {
       "installBicep": true
+    },
+    "ghcr.io/devcontainers/features/powershell:1": {
+      "version": "latest"
     }
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
