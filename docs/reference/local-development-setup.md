@@ -206,7 +206,7 @@ just run
 `just run` defaults to the web app; `just run Web` is equivalent. Both use the
 HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
 
-### Run E2E tests
+### Setting up the E2E tests
 
 The E2E suite uses Chromium and expects the local web app, API and mock identity provider
 to be running. Playwright supports Windows, macOS and Linux.
@@ -237,8 +237,7 @@ from the repository root:
 just test-e2e
 ```
 
-The tests target `https://localhost:7191` by default. To run a filtered test, pass the
-Microsoft.Testing.Platform arguments through `just test-e2e`.
+The tests target `https://localhost:7191` by default.
 
 ### Troubleshooting
 
