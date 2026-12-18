@@ -12,13 +12,9 @@ eleventyNavigation:
 
 | Workflow | Checks | Deployment |
 | --- | --- | --- |
-| [workflow-ci.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-ci.yml) | Repository lint, application tests, security and infrastructure on every PR and non-docs-only push to `main` | Main instance for pushes to `main`; PR instance for eligible PRs labelled `deploy`; cleanup on close or when the label is removed |
+| [workflow-ci.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-ci.yml) | Repository lint, application tests, security and infrastructure on every PR and non-docs-only push to `main` | Main instance for pushes to `main`; PR instance for eligible PRs labelled `deploy` |
+| [workflow-cleanup.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-cleanup.yml) | Cleanup for same-repository PR deployments | Destroys the PR instance when the PR closes or its `deploy` label is removed |
 | [workflow-docs.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-docs.yml) | Markdown lint and docs build for documentation-related PRs and pushes to `main` | GitHub Pages from `main` only |
-
-CI is the single entry point for application checks and development deployment.
-It calls reusable workflows named by capability, such as `application.yml`,
-`lint.yml` and `deploy.yml`. Documentation publishing
-remains separate. There is no release deployment yet.
 
 Docs-only changes have a separate workflow to reduce CI time on merges to
 `main`. See the workflow files for details of which paths trigger which
@@ -30,11 +26,9 @@ A PR can only be merged when required checks pass, including an E2E test run
 against a local instance. Checks run for all PRs, including docs-only.
 
 It's also possible to deploy into Azure (under the `development` subscription)
-from any same-repository PR. To do this, apply the `deploy` label; deployment
-starts after the required validation jobs pass, and the workflow reports the
-URL in the logs. Fork PRs and Dependabot PRs are not deployed.
-A cleanup workflow runs automatically when the PR is closed or the label is
-removed.
+from a PR. To do this, apply the `deploy` label. The workflow will report the
+url in the logs. A cleanup workflow runs automatically when the PR is closed
+or the label is removed.
 
 After the branch is merged into `main`; the workflow deploys the application
 to the `main` instance in the `development` subscription.
