@@ -18,45 +18,26 @@ eleventyNavigation:
 CI is the single entry point for application checks and development deployment.
 It calls reusable workflows named by capability, such as `application.yml`,
 `lint.yml` and `deploy.yml`. Documentation publishing
-remains separate. There is no release deployment workflow.
+remains separate. There is no release deployment yet.
 
-Build, test and coverage steps live together in the .NET workflow rather than
-separate local composite actions. Native GitHub path filters handle docs-only
-pushes; no custom change-detection script is needed. Docs-only means every changed
-path matches `docs/**`, `**/*.md`, or a root `.markdownlint*` configuration.
-Mixed code/docs pushes run both workflows. Changes to the docs workflow or
-`justfile` also trigger documentation checks.
+Docs-only changes have a separate workflow to reduce CI time on merges to
+`main`. See the workflow files for details of which paths trigger which
+runs.
 
-## Branch protection and deployment eligibility
+## Branch protection rules & Deployments
 
-Require the individual checks from CI:
+A PR can only be merged when required checks pass, including an E2E test run
+against a local instance. Checks run for all PRs, including docs-only.
 
-- **Repository lint / lint**
-- **Application / Build, test and package**
-- **Security / Trivy Scan**
-- **Infrastructure / Validate infrastructure**
+It's also possible to deploy into Azure (under the `development` subscription)
+from any same-repository PR. To do this, apply the `deploy` label; deployment
+starts after the required validation jobs pass, and the workflow reports the
+URL in the logs. Fork PRs and Dependabot PRs are not deployed.
+A cleanup workflow runs automatically when the PR is closed or the label is
+removed.
 
-PR validation has no path filtering, so these checks are produced for every PR.
-Confirm their displayed names from a first GitHub run when configuring protection.
-Do not require the path-filtered documentation workflow: skipped workflow checks
-can remain pending. Repository lint still checks all Markdown on every PR.
-Application deployment waits for all four validation jobs to pass.
-
-Development deployment is restricted to pushes to `main` and same-repository,
-non-draft PRs targeting `main`, excluding Dependabot, that carry the `deploy`
-label. Nothing is deployed from forks. The deployment target is
-`main` for the main branch and `pr-<number>` for an eligible PR.
-Other branch pushes do not trigger CI; their pull requests do.
-Docs-only PRs still run all checks, and eligible PR deployments if labelled; docs-only pushes
-do not redeploy the application. Adding or removing any label re-runs the PR checks.
-
-PR cleanup runs on close, or when the `deploy` label is removed, through
-`pull_request_target`; that event does not run checks or deploy. Manual CI runs validate code without deploying; manual docs
-runs publish Pages only when run on `main`.
-
-PR validation cancels superseded runs for the same PR. Main pushes and manual
-runs are not cancelled by subsequent runs. PR cleanup uses a separate concurrency
-group, so closing a PR does not cancel its cleanup.
+After the branch is merged into `main`; the workflow deploys the application
+to the `main` instance in the `development` subscription.
 
 ## End-to-end tests
 
