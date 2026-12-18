@@ -11,7 +11,8 @@ namespace Dfe.ManageEntitlementFunding.Api.Controllers;
 [Authorize]
 public class ChildrenController(
   IGetChildrenQueryHandler getChildren,
-  ICreateChildCommandHandler createChild) : ControllerBase
+  ICreateChildCommandHandler createChild,
+  IDeleteChildrenCommandHandler deleteChildren) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<ChildResponse>), StatusCodes.Status200OK)]
@@ -46,5 +47,29 @@ public class ChildrenController(
         var child = await createChild.HandleAsync(new CreateChildCommand(userId, request.Name.Trim()), cancellationToken);
 
         return Created($"/api/children/{child.Id}", new ChildResponse(child.Id, child.Name));
+    }
+
+    [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete([FromBody] DeleteChildrenRequest request, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var success = await deleteChildren.HandleAsync(new DeleteChildrenCommand(request.UserIds), cancellationToken);
+
+        if (success)
+        {
+            return NoContent();
+        }
+
+        return NotFound();
     }
 }
