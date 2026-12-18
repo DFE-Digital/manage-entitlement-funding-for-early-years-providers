@@ -1,4 +1,4 @@
-# Builds the .NET apps, checks formatting, runs the unit and integration tests, and publishes the deployment artifact.
+# Builds the .NET apps once, runs unit, integration and local E2E tests, and publishes the deployment artifact.
 
 on:
   workflow_call:
@@ -48,6 +48,18 @@ jobs:
 
       - name: Run integration tests
         run: just test-integration Release --no-build --no-restore
+
+      - name: Start test dependencies
+        run: just deps-up
+
+      - name: Trust the HTTPS development certificate
+        run: just trust-dev-cert
+
+      - name: Install Chromium
+        run: just setup-e2e Release
+
+      - name: Run local E2E tests
+        run: just test-e2e Release --no-build --no-restore
 
       - name: Inspect coverage
         run: |
@@ -115,3 +127,11 @@ jobs:
           name: deployment-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/deployment/*
           if-no-files-found: error
+
+      - name: Show dependency logs on failure
+        if: failure()
+        run: just deps-logs
+
+      - name: Stop test dependencies
+        if: always()
+        run: just deps-down

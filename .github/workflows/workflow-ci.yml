@@ -8,10 +8,7 @@ on:
       - "**/*.md"
       - ".markdownlint*"
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  pull_request_target:
-    branches: ["main"]
-    types: [closed]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -24,12 +21,10 @@ concurrency:
 jobs:
   quality:
     name: Lint
-    if: github.event_name != 'pull_request_target'
     uses: ./.github/workflows/lint.yml
 
   app:
     name: Application
-    if: github.event_name != 'pull_request_target'
     permissions:
       contents: read
       pull-requests: write
@@ -37,7 +32,6 @@ jobs:
 
   security:
     name: Security
-    if: github.event_name != 'pull_request_target'
     permissions:
       contents: read
       actions: read
@@ -46,7 +40,6 @@ jobs:
 
   infrastructure:
     name: Infrastructure
-    if: github.event_name != 'pull_request_target'
     uses: ./.github/workflows/infrastructure.yml
 
   deploy-development:
@@ -55,10 +48,9 @@ jobs:
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' &&
-       github.base_ref == 'main' &&
+       contains(github.event.pull_request.labels.*.name, 'deploy') &&
        github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.user.login != 'dependabot[bot]' &&
-       !github.event.pull_request.draft)
+       github.event.pull_request.user.login != 'dependabot[bot]')
     permissions:
       contents: read
       id-token: write
@@ -70,15 +62,12 @@ jobs:
       artifact-id: ${{ needs.app.outputs.artifact-id }}
     secrets: inherit
 
-  cleanup:
-    name: Cleanup Deployment
-    if: >-
-      github.event_name == 'pull_request_target' &&
-      github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+  e2e-deployed:
+    name: Run E2E tests against the deployment
+    needs: deploy-development
     permissions:
       contents: read
-      id-token: write
-    uses: ./.github/workflows/cleanup-deployment.yml
+    uses: ./.github/workflows/e2e-deployed.yml
+    with:
+      url: ${{ needs.deploy-development.outputs.web-url }}
     secrets: inherit

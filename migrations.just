@@ -6,8 +6,9 @@ _default:
     @just --list migrations
 
 # Apply all pending EF Core migrations to the Funding database.
-update: _restore-tools
-    dotnet ef database update --project {{project}}
+[positional-arguments]
+update configuration="Debug" *args: _restore-tools
+    shift; dotnet ef database update --project {{project}} --configuration "{{configuration}}" "$@"
 
 # Drop the Funding database and re-apply every migration. Deletes all local data.
 recreate: _restore-tools

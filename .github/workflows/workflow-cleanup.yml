@@ -1,15 +1,18 @@
-# Destroys the development deployment created for a pull request when it closes.
+name: Cleanup
 
 on:
-  workflow_call:
+  pull_request_target:
+    types: [closed, unlabeled]
 
 permissions:
   contents: read
 
 jobs:
-  destroy:
+  cleanup:
     name: Destroy PR deployment
     if: >-
+      (github.event.action == 'closed' ||
+       (github.event.action == 'unlabeled' && github.event.label.name == 'deploy')) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:

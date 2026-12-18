@@ -19,8 +19,8 @@
     }
   },
   "initializeCommand": ["sh", ".devcontainer/initialize.sh"],
-  "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "forwardPorts": [7191, 7168, 7284],
+  "postCreateCommand": "just init && just migrations update",
+  "forwardPorts": [7191, 7168],
   "portsAttributes": {
     "7191": {
       "label": "Web app",
@@ -36,8 +36,7 @@
     "7284": {
       "label": "Mock OIDC",
       "protocol": "https",
-      "requireLocalPort": true,
-      "onAutoForward": "notify"
+      "onAutoForward": "ignore"
     }
   },
   "customizations": {
