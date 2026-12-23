@@ -71,7 +71,7 @@ jobs:
           thresholds: "40 40"
 
       - name: Add Coverage PR Comment
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         if: >-
           github.actor != 'dependabot[bot]' &&
           github.event_name == 'pull_request' &&
