@@ -20,6 +20,8 @@ database and the development secrets that the dev container otherwise supplies.
 
 - .NET 10 SDK - for building and running the apps
 - [just](https://just.systems/) - to orchestrate common tasks
+- [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+  (`pwsh`) - `just init` uses it to install the Chromium browser for the E2E tests
 - Node.js 24 LTS (which includes npm) - to build the documentation site and run the
   Markdown and YAML linters. The linters themselves are npm packages that the `just`
   recipes install for you (`npm ci`), so there is nothing extra to install
@@ -166,8 +168,10 @@ Run these tasks from the repository root.
 just init
 ```
 
-This command trusts the development HTTPS certificate, which may require
-confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+This command restores and builds the solution, trusts the development HTTPS certificate
+and installs the Chromium browser for the E2E tests. On Linux, installing Chromium also
+installs system packages, which may prompt for administrator privileges. Trusting the
+certificate may require confirmation or platform-specific setup; see the [.NET HTTPS documentation](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 On Linux, trust is often only partial: `just init` prints a warning rather than failing. To
 have OpenSSL-based clients trust the certificate, add its directory to `SSL_CERT_DIR`, for
@@ -209,30 +213,57 @@ HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
 
 ### Setting up the E2E tests
 
-The E2E suite uses Chromium and expects the local web app, API and mock identity provider
-to be running. Playwright supports Windows, macOS and Linux.
+The E2E suite uses Chromium and needs the local SQL Server and mock identity provider,
+which the devcontainer or `just deps-up` provide. Playwright supports Windows, macOS
+and Linux. `just init` installs the matching Chromium version; after updating
+Playwright, run `just build-app` then `just setup-e2e` to install the new browser version.
 
-Install [PowerShell 7+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
-so that `pwsh` is available, then run:
+Against localhost, the test browser ignores certificate errors, so it needs no extra
+certificate setup. The apps themselves still need the trusted development certificate
+from `just init`. Runs against a deployed URL validate certificates as normal.
 
-```shell
-just restore
-just build-app
-pwsh -File artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/debug/playwright.ps1 install --with-deps chromium
-```
-
-This builds the E2E project and installs the matching Chromium version. On Linux it also
-installs required system packages, which may prompt for administrator privileges.
-Repeat these commands after updating Playwright to install the matching browser version.
-
-In separate terminals, start the API and web app as described above, then run the suite
-from the repository root:
+Run the suite from the repository root:
 
 ```shell
 just test-e2e
 ```
 
-The tests target `https://localhost:7191` by default.
+The tests start the API and web app in their own process, on the same HTTPS ports as
+`just run` (7168 and 7191), apply any pending database migrations, then run every
+scenario except those tagged `@deployed-identity`, which expect the real DfE Sign-in.
+Stop any apps you started with `just run` first, or the ports clash. The recipe
+defaults to Debug and builds first; pass `Release --no-build --no-restore` to use an
+existing Release build. Other arguments go to Microsoft.Testing.Platform, for example
+to run a filtered test.
+
+The API uses `ConnectionStrings__Funding` if it is set, as it is in the devcontainer.
+Otherwise it connects to localhost SQL Server with the password from the generated
+`.devcontainer/.env`. If `SSL_CERT_DIR` is not set, the recipe sets it to the .NET
+development, system and mock OIDC certificate directories, as the devcontainer does.
+
+To run the suite against apps that are already running, including a deployed
+environment, set `TestSettings__TestUrl`; the tests then start nothing.
+
+To reproduce the CI application tests on Linux with Docker Compose v2.20+, a POSIX
+shell and OpenSSL installed:
+
+```shell
+just deps-up
+just restore
+just build-app Release
+just test-unit Release --no-build --no-restore
+just test-integration Release --no-build --no-restore
+just trust-dev-cert
+just setup-e2e Release
+just test-e2e Release --no-build --no-restore
+just deps-down
+```
+
+These are the steps CI runs; `just init` combines most of them for a Debug build.
+Ports 1433, 7168, 7191 and 7284 must be free.
+Use `just deps-logs` to diagnose startup problems and always run `just deps-down`
+afterwards, including after a failure; it removes the containers and their SQL data.
+Do not run the standalone dependencies alongside an existing devcontainer project.
 
 ### Troubleshooting
 

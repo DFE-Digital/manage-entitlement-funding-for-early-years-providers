@@ -33,14 +33,15 @@ doctor:
     check_version just 1.40.0; \
     check_version node 22.16.0; \
     check_version npm 10.0.0; \
+    check_version pwsh 7.0.0; \
     check_version actionlint 1.7.12; \
     check_version terraform 1.15.8; \
     check_version shellcheck 0.9.0; \
     exit "$failed"
 
-# Restore NuGet packages and trust the HTTPS development certificate.
+# Restore and build the solution, trust the HTTPS development certificate and install the E2E test browser.
 [group('setup')]
-init: restore && trust-dev-cert
+init: restore build-app trust-dev-cert setup-e2e
 
 # Trust the HTTPS development certificate; on Linux, exit code 4 (only partly trusted, e.g. SSL_CERT_DIR not set) is a warning.
 [group('setup')]
@@ -84,13 +85,6 @@ db-shell *args:
 [group('dev')]
 mod migrations
 
-# Run the E2E tests against the local apps; extra arguments go to dotnet test.
-[group('dev')]
-[positional-arguments]
-[working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
-test-e2e *args:
-    dotnet test "$@"
-
 # ---------------------------------------------------------------------------
 # ci: building blocks the pipeline calls; also runnable locally
 # ---------------------------------------------------------------------------
@@ -122,6 +116,41 @@ test-unit configuration="Debug" *args:
 [positional-arguments]
 test-integration configuration="Debug" *args:
     shift; dotnet test tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests/Dfe.ManageEntitlementFunding.Api.Integration.Tests.csproj --configuration "{{configuration}}" --verbosity normal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory coverage "$@"
+
+# Initialize and start SQL Server and mock OIDC without the devcontainer (needs Docker Compose v2.20+).
+[group('ci')]
+deps-up:
+    sh .devcontainer/initialize.sh
+    docker compose -f .devcontainer/compose.deps.yml up --detach --wait --wait-timeout 180 db mock-oidc
+    docker compose -f .devcontainer/compose.deps.yml run --rm --no-deps db-init
+
+# Show SQL Server and mock OIDC logs without printing their environment.
+[group('ci')]
+deps-logs:
+    docker compose -f .devcontainer/compose.deps.yml logs --no-color
+
+# Stop and remove the standalone dependencies (deletes the local SQL container data).
+[group('ci')]
+deps-down:
+    docker compose -f .devcontainer/compose.deps.yml down
+
+# Install the Chromium version that the built E2E project expects, plus its system packages on Linux; run `just build-app` first.
+[group('ci')]
+setup-e2e configuration="Debug":
+    pwsh -File "artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/{{lowercase(configuration)}}/playwright.ps1" install {{ if os() == "linux" { "--with-deps" } else { "" } }} chromium
+
+# Migrate the local database, then run the mock-identity E2E tests against in-process apps on the usual ports; extra arguments go to dotnet test.
+[group('ci')]
+[positional-arguments]
+[working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
+test-e2e configuration="Debug" *args:
+    shift; SSL_CERT_DIR="${SSL_CERT_DIR:-$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:{{justfile_directory()}}/.devcontainer/certs}" \
+    dotnet test --configuration "{{configuration}}" --filter-not-trait "Category=deployed-identity" "$@"
+
+# Run the E2E scenarios that suit a deployed environment; set TestSettings__TestUrl and TestSettings__BasicAuthPassword to target it.
+[group('ci')]
+test-e2e-deployed:
+    cd tests/Dfe.ManageEntitlementFunding.Tests.E2e && dotnet test --no-build --filter-not-trait "Category=local-identity"
 
 # Run every lint check without modifying files (Markdown, YAML, workflows, .NET formatting, Terraform formatting, shell scripts).
 [group('ci')]

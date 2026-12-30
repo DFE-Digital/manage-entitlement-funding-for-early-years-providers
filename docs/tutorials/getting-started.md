@@ -19,11 +19,12 @@ you do not need to install them on your machine. To work without the dev contain
 - Clone the repository. The solution file is in the repository root.
 - [Docker](https://docs.docker.com/get-docker/) (or a compatible engine) on the host.
   SQL Server needs a host that is able to run x86-64 Docker containers and at least 2 GB of memory.
+- Docker Compose v2.20 or later is required for Compose `include`.
 - A POSIX shell (`sh`) and OpenSSL 1.1.1 or later on the host. Windows developers should use
   [WSL](https://learn.microsoft.com/windows/wsl/install): clone the repository inside the WSL
   filesystem and open it from there (for example with VS Code's WSL integration), with Docker
   available in WSL.
-- Before the first build, a host-side initialization hook (`.devcontainer/initialize.sh`)
+- Before the first start, a host-side initialization hook (`.devcontainer/initialize.sh`)
   generates a random SQL Server password in the ignored `.devcontainer/.env` file. Later
   starts reuse that file. Do not commit it or delete it while reusing an existing SQL Server
   container.
@@ -44,9 +45,12 @@ Choose one of the following.
 
 The recommended extensions (C#, C# Dev Kit, GitHub Actions, HashiCorp Terraform, Red Hat
 XML and YAML, markdownlint, Just syntax) are installed in the container automatically. VS Code forwards
-ports 7191 (web), 7168 (API) and 7284 (mock OIDC), all using HTTPS, to your host.
-Keep host ports 7191 and 7284 free rather than forwarding them to different local
-ports, so browser redirects use the same URLs as the apps.
+ports 7191 (web) and 7168 (API), both using HTTPS, to your host.
+Mock OIDC uses HTTPS on port 7284, published on host loopback by Compose rather than
+forwarded by VS Code.
+Keep host ports 1433, 7191 and 7284 free. SQL Server and mock OIDC are published on
+host loopback by Compose; do not remap the web or OIDC ports, so browser redirects
+use the same URLs as the apps.
 
 ### JetBrains Rider
 
@@ -59,7 +63,8 @@ ports, so browser redirects use the same URLs as the apps.
 
 Dev container support in Rider is version dependent; see the
 [JetBrains documentation](https://www.jetbrains.com/help/rider/Dev_Containers.html) for
-requirements. Forward ports 7191, 7168 and 7284 in Rider if they are not forwarded automatically.
+requirements. Forward ports 7191 and 7168 in Rider if they are not forwarded automatically;
+Compose publishes mock OIDC on host loopback port 7284.
 Keep the web and mock ports unchanged on the host.
 
 ### Dev Container CLI (`npx`)
@@ -73,14 +78,22 @@ npx @devcontainers/cli exec --workspace-folder . bash
 
 `up` runs the initialization hook, builds the images and starts SQL Server and the
 development container. `exec` opens a shell inside the container.
-The CLI does not forward ports, and the SQL Server and app ports are not published on the
-host, so to open the apps in a browser on the host publish the ports yourself,
-for example by adding a `ports` entry to `.devcontainer/compose.yml` in a local,
-uncommitted change. Published Docker ports also require changing the apps' HTTPS
+The CLI does not forward app ports. SQL Server (1433) and mock OIDC (7284) are already
+published on host loopback. To open the apps in a browser on the host, publish their
+ports on the `db` service in `.devcontainer/compose.deps.yml` in a local,
+uncommitted change: the devcontainer shares that service's network namespace.
+Published Docker ports also require changing the apps' HTTPS
 launch-profile bind addresses from `localhost` to `0.0.0.0` locally; continue to
 open them in the browser using `https://localhost`.
 
-When using Docker Compose directly, run `sh .devcontainer/initialize.sh` first.
+When using Docker Compose directly, run `sh .devcontainer/initialize.sh` before
+starting services. Image builds do not need initialization, but SQL Server will
+reject an empty password at startup.
+
+`.devcontainer/compose.yml` includes `.devcontainer/compose.deps.yml` and adds the
+development container. To run just the dependencies outside the devcontainer, use
+`just deps-up`; `just deps-logs` shows their logs, and `just deps-down` removes them
+and their SQL data. Do not run these alongside an existing devcontainer project.
 
 ## What the devcontainer sets up
 
@@ -98,9 +111,9 @@ The `Funding` database is created empty, and the post-create step applies the EF
 migrations to it. After pulling changes that add migrations, or if the SQL Server container
 is recreated on its own, re-run them with `just migrations update`; see the [migrations how-to](../how-to/migrations.md).
 
-The post-create step also builds the E2E project and installs Playwright's Chromium browser
-and required system dependencies. With the API and web app running, use `just test-e2e`
-to run the browser tests; see [Run E2E tests](../reference/local-development-setup.md#run-e2e-tests).
+The post-create step also builds the solution and installs Playwright's Chromium browser
+and required system dependencies. Use `just test-e2e` to run the browser tests; see
+[Run E2E tests](../reference/local-development-setup.md#run-e2e-tests).
 
 ## Run the apps
 

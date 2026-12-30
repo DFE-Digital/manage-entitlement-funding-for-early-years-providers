@@ -62,6 +62,8 @@ internal sealed class ScenarioSetupHooks(
             JavaScriptEnabled = javascriptEnabled,
             UserAgent = $"{settings.UserAgent}, {featureTitle}, {scenarioTitle}",
             BaseURL = settings.TestUrl,
+            // Local runs use self-signed development and mock OIDC certificates; deployed runs keep full validation.
+            IgnoreHTTPSErrors = new Uri(settings.TestUrl).IsLoopback,
             ExtraHTTPHeaders = ExtraHttpHeaders(settings)
         };
     }

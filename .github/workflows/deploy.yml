@@ -18,6 +18,10 @@ on:
         required: false
         default: ""
         type: string
+    outputs:
+      web-url:
+        description: URL of the deployed web app (deploy only)
+        value: ${{ jobs.terraform.outputs.web-url }}
 permissions:
   contents: read
   id-token: write
@@ -32,6 +36,8 @@ jobs:
     name: ${{ inputs.operation }} ${{ inputs.deployment }}
     runs-on: ubuntu-latest
     environment: development
+    outputs:
+      web-url: ${{ steps.deploy-apps.outputs.web-url }}
     defaults:
       run:
         working-directory: ./infrastructure/terraform
@@ -200,6 +206,7 @@ jobs:
           ./artifacts/deployment/efbundle --connection "$CONNECTION_STRING"
 
       - name: Deploy packaged apps
+        id: deploy-apps
         if: ${{ inputs.operation == 'deploy' }}
         working-directory: .
         env:
@@ -216,7 +223,9 @@ jobs:
               --src-path "artifacts/deployment/$name.zip" --type zip --async true --track-status false --clean true
           done
 
-          echo "Web URL: $(terraform -chdir="$TF_DIR" output -raw web_url)" >> "$GITHUB_STEP_SUMMARY"
+          WEB_URL="$(terraform -chdir="$TF_DIR" output -raw web_url)"
+          echo "Web URL: $WEB_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "web-url=$WEB_URL" >> "$GITHUB_OUTPUT"
 
       - name: Close backend network access
         if: ${{ always() && steps.unlock-state.outcome != 'skipped' && steps.bootstrap-tf.outcome == 'success' && steps.runner-ip.outcome == 'success' }}

@@ -12,56 +12,69 @@ eleventyNavigation:
 
 | Workflow | Checks | Deployment |
 | --- | --- | --- |
-| [workflow-ci.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-ci.yml) | Repository lint, application tests, security and infrastructure on every PR and non-docs-only push to `main` | Main instance for pushes to `main`; PR instance for eligible PRs; cleanup on close |
+| [workflow-ci.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-ci.yml) | Repository lint, application tests, security and infrastructure on every PR and non-docs-only push to `main` | Main instance for pushes to `main`; PR instance for eligible PRs labelled `deploy` |
+| [workflow-cleanup.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-cleanup.yml) | Cleanup for same-repository PR deployments | Destroys the PR instance when the PR closes or its `deploy` label is removed |
 | [workflow-docs.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/workflow-docs.yml) | Markdown lint and docs build for documentation-related PRs and pushes to `main` | GitHub Pages from `main` only |
 
-CI is the single entry point for application checks and development deployment.
-It calls reusable workflows named by capability, such as `application.yml`,
-`lint.yml` and `deploy.yml`. Documentation publishing
-remains separate. There is no release deployment workflow.
+Docs-only changes have a separate workflow to reduce CI time on merges to
+`main`. See the workflow files for details of which paths trigger which
+runs.
 
-Build, test and coverage steps live together in the .NET workflow rather than
-separate local composite actions. Native GitHub path filters handle docs-only
-pushes; no custom change-detection script is needed. Docs-only means every changed
-path matches `docs/**`, `**/*.md`, or a root `.markdownlint*` configuration.
-Mixed code/docs pushes run both workflows. Changes to the docs workflow or
-`justfile` also trigger documentation checks.
+## Branch protection rules & Deployments
 
-## Branch protection and deployment eligibility
+A PR can only be merged when required checks pass, including an E2E test run
+against a local instance. Checks run for all PRs, including docs-only.
 
-Require the individual checks from CI:
+It's also possible to deploy into Azure (under the `development` subscription)
+from a PR. To do this, apply the `deploy` label. The workflow will report the
+url in the logs. A cleanup workflow runs automatically when the PR is closed
+or the label is removed.
 
-- **Repository lint / lint**
-- **Application / Build, test and package**
-- **Security / Trivy Scan**
-- **Infrastructure / Validate infrastructure**
+After the branch is merged into `main`; the workflow deploys the application
+to the `main` instance in the `development` subscription.
 
-PR validation has no path filtering, so these checks are produced for every PR.
-Confirm their displayed names from a first GitHub run when configuring protection.
-Do not require the path-filtered documentation workflow: skipped workflow checks
-can remain pending. Repository lint still checks all Markdown on every PR.
-Application deployment waits for all four validation jobs to pass.
+## End-to-end tests
 
-Development deployment is restricted to pushes to `main` and same-repository,
-non-draft PRs targeting `main`, excluding Dependabot. The deployment target is
-`main` for the main branch and `pr-<number>` for an eligible PR.
-Other branch pushes do not trigger CI; their pull requests do.
-Docs-only PRs still run all checks and eligible PR deployments; docs-only pushes
-do not redeploy the application.
+The E2E scenarios are tagged by the identity provider they need:
 
-PR cleanup runs on close through `pull_request_target`; that event does not run
-checks or deploy. Manual CI runs validate code without deploying; manual docs
-runs publish Pages only when run on `main`.
+- `@local-identity` scenarios use the local mock OIDC server.
+- `@deployed-identity` scenarios expect the real DfE Sign-in test environment.
+  Signing in with real credentials is not covered yet, so these only check that
+  the start button hands over to DfE Sign-in.
 
-PR validation cancels superseded runs for the same PR. Main pushes and manual
-runs are not cancelled by subsequent runs. PR cleanup uses a separate concurrency
-group, so closing a PR does not cancel its cleanup.
+The application job runs local E2E tests on every PR, non-docs-only push to `main`
+and manual CI run. It builds Release once on the runner, then uses `just deps-up`
+to initialize credentials/certificates and start SQL Server, database initialization
+and mock OIDC from `.devcontainer/compose.deps.yml`. No devcontainer image is built.
+These tests need no repository secrets, so they also run for forks.
+
+`just trust-dev-cert` creates and trusts the HTTPS development certificate that the
+apps serve, and `just setup-e2e Release` installs Chromium and its system packages.
+The test browser ignores certificate errors on localhost, so it needs no certificate
+setup of its own.
+`just test-e2e Release --no-build --no-restore` runs everything except
+`@deployed-identity` against the Release API and Web apps, which the tests host
+in-process with Kestrel on their usual ports after applying migrations. The job
+reports dependency logs on failure and always removes the
+containers with `just deps-down`. `just deps-logs` also shows their logs locally.
+Local E2E failures block packaging and deployment.
+
+The devcontainer's `.devcontainer/compose.yml` includes the same dependency file.
+SQL Server owns the shared network namespace; mock OIDC and the devcontainer join
+it. SQL Server and OIDC ports are published only on host loopback, so runner and
+devcontainer clients use the same localhost addresses and OIDC issuer URL.
+
+After a deployment, [e2e-deployed.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/e2e-deployed.yml)
+waits for the web app to respond, then runs `just test-e2e-deployed` (everything except
+`@local-identity`) against the deployed URL using the development Basic Auth password.
+This happens for `main` and for PRs labelled `deploy`.
 
 ## Build once, deploy the tested package
 
 [application.yml](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/workflows/application.yml)
 restores and builds the solution in Release once. Unit and integration tests use
-`--no-build --no-restore`. After successful tests and coverage checks,
+`--no-build --no-restore`, as do local E2E tests against the Release apps.
+After successful tests and coverage checks,
 [package-dotnet.sh](https://github.com/DFE-Digital/manage-entitlement-funding-for-early-years-providers/blob/main/.github/scripts/package-dotnet.sh)
 publishes API and Web with the same flags and packages their output into ZIP
 files. It compares the published first-party assemblies against the build outputs,
@@ -83,14 +96,16 @@ uses the artifact ID returned by its application dependency, not the latest
 artifact from another run. Future environments should promote that artifact
 rather than rebuild it.
 
-Tests currently exercise build outputs, not the launched ZIP packages. Smoke or
-E2E tests against the published apps would be a separate verification stage.
+Unit and integration tests exercise build outputs, not the launched ZIP packages.
+The deployed E2E tests are the check on the published apps.
 
 ## Workflows call the justfile
 
 Workflow steps run `just` recipes from the `ci` group (see `just --list`) rather than
 repeating the underlying commands, so CI and local runs stay identical. `just verify`
 is the local pre-push equivalent, but CI runs its steps separately and does not call it.
+It does not start containers or run browser tests; run the Release sequence above
+to reproduce the local E2E stage.
 
 ## Deployment concurrency
 

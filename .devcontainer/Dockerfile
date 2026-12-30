@@ -43,7 +43,3 @@ RUN arch="$(uname -m)" \
  && curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.${arch}.tar.xz" \
     | tar -xJ --strip-components=1 -C /usr/local/bin "shellcheck-v${SHELLCHECK_VERSION}/shellcheck" \
  && shellcheck --version
-
-RUN apt-get update \
- && apt-get install -y --no-install-recommends libnss3-tools \
- && rm -rf /var/lib/apt/lists/*
