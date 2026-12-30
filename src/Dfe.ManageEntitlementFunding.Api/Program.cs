@@ -1,3 +1,4 @@
+using Dfe.ManageEntitlementFunding.Api;
 using Dfe.ManageEntitlementFunding.Api.Authentication;
 using Dfe.ManageEntitlementFunding.Api.Data;
 using Microsoft.AspNetCore.Authentication;
