@@ -98,6 +98,10 @@ The `Funding` database is created empty, and the post-create step applies the EF
 migrations to it. After pulling changes that add migrations, or if the SQL Server container
 is recreated on its own, re-run them with `just migrations update`; see the [migrations how-to](../how-to/migrations.md).
 
+The post-create step also builds the E2E project and installs Playwright's Chromium browser
+and required system dependencies. With the API and web app running, use `just test-e2e`
+to run the browser tests; see [Run E2E tests](../reference/local-development-setup.md#run-e2e-tests).
+
 ## Run the apps
 
 ### Trust the HTTPS certificates

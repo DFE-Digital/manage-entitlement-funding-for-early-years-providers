@@ -117,6 +117,12 @@ db-shell *args:
 [group('dev')]
 mod migrations
 
+# Run the E2E tests against the local apps; extra arguments go to dotnet test.
+[group('dev')]
+[working-directory: 'tests/Dfe.ManageEntitlementFunding.Tests.E2e']
+test-e2e *args:
+    dotnet test {{args}}
+
 # ---------------------------------------------------------------------------
 # ci: building blocks the pipeline calls; also runnable locally
 # ---------------------------------------------------------------------------
@@ -151,9 +157,9 @@ test-integration configuration="Debug" *args:
 [group('ci')]
 lint: lint-markdown lint-yaml lint-workflows lint-format lint-terraform lint-shell
 
-# Apply automatic fixes for Markdown, YAML, .NET and Terraform formatting.
+# Apply automatic fixes for Markdown, YAML, .NET, Terraform and shell script issues.
 [group('dev')]
-lint-fix: _docs-deps
+lint-fix: _docs-deps _fix-shell
     npm --prefix docs run lint:md:fix
     npm --prefix docs run lint:yaml:fix
     dotnet format Dfe.ManageEntitlementFunding.slnx
@@ -217,3 +223,17 @@ _default:
 # Install the locked npm dependencies for the docs tooling.
 _docs-deps:
     npm --prefix docs ci --ignore-scripts
+
+# Apply ShellCheck's auto-fixable suggestions to the tracked shell scripts.
+[unix]
+_fix-shell:
+    patch="$(git ls-files -z '*.sh' | xargs -0 shellcheck --format=diff || true)"; \
+    if [ -n "$patch" ]; then printf '%s\n' "$patch" | git apply; fi
+
+# Apply ShellCheck's auto-fixable suggestions to the tracked shell scripts.
+[windows]
+_fix-shell:
+    @& { \
+        $patch = (shellcheck --format=diff (git ls-files '*.sh') | Out-String); \
+        if ($patch.Trim()) { $patch | git apply } \
+    }

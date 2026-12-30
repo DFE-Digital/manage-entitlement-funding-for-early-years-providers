@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/devcontainers/base:bookworm
 
 ARG JUST_VERSION=1.59.0
+ARG JUST_LSP_VERSION=0.13.1
 ARG SQLCMD_VERSION=1.11.0
 ARG ACTIONLINT_VERSION=1.7.12
 ARG SHELLCHECK_VERSION=0.11.0
@@ -13,6 +14,11 @@ RUN arch="$(uname -m)" \
  && curl -fsSL "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-${arch}-unknown-linux-musl.tar.gz" \
     | tar -xz -C /usr/local/bin just \
  && just --version
+
+RUN arch="$(uname -m)" \
+ && curl -fsSL "https://github.com/terror/just-lsp/releases/download/${JUST_LSP_VERSION}/just-lsp-${JUST_LSP_VERSION}-${arch}-unknown-linux-musl.tar.gz" \
+    | tar -xz -C /usr/local/bin ./just-lsp \
+ && just-lsp --version
 
 RUN arch="$(dpkg --print-architecture)" \
  && curl -fsSL "https://github.com/microsoft/go-sqlcmd/releases/download/v${SQLCMD_VERSION}/sqlcmd-linux-${arch}.tar.bz2" \
@@ -37,3 +43,7 @@ RUN arch="$(uname -m)" \
  && curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.${arch}.tar.xz" \
     | tar -xJ --strip-components=1 -C /usr/local/bin "shellcheck-v${SHELLCHECK_VERSION}/shellcheck" \
  && shellcheck --version
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libnss3-tools \
+ && rm -rf /var/lib/apt/lists/*

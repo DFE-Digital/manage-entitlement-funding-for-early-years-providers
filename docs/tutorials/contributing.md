@@ -86,7 +86,7 @@ just lint-format
 ```
 
 Lint errors fail the build without modifying files. `just lint-fix` applies the
-automatic fixes for Markdown, YAML and .NET formatting after installing the
+automatic fixes for Markdown, YAML, .NET, Terraform and shell script issues after installing the
 documentation's dependencies.
 Some errors require manual fixes. The rules in the root
 `.markdownlint.json` are also used by the VS Code

@@ -9,8 +9,8 @@ namespace Dfe.ManageEntitlementFunding.Tests.E2e.Hooks;
 internal sealed class PlaywrightSetupHooks
 {
     private static TestSettings _settings = null!;
-    private static IPlaywright _playwrightInstance = null!;
-    private static IBrowser _browser = null!;
+    private static IPlaywright? _playwrightInstance;
+    private static IBrowser? _browser;
 
     [BeforeTestRun]
     public static async Task BeforeTestRun()
@@ -35,14 +35,18 @@ internal sealed class PlaywrightSetupHooks
     public static void RegisterGlobalInstances(IObjectContainer objectContainer)
     {
         objectContainer.RegisterInstanceAs(_settings);
-        objectContainer.RegisterInstanceAs(_browser);
+        objectContainer.RegisterInstanceAs(_browser ?? throw new InvalidOperationException("The Playwright browser was not started."));
     }
 
     [AfterTestRun]
     public static async Task AfterTestRun()
     {
-        await _browser.CloseAsync();
-        _playwrightInstance.Dispose();
+        if (_browser is not null)
+        {
+            await _browser.CloseAsync();
+        }
+
+        _playwrightInstance?.Dispose();
     }
 
     private static async Task<IBrowser> LaunchBrowser(TestSettings settings, IPlaywright playwright, BrowserTypeLaunchOptions launchOptions)

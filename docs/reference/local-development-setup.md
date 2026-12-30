@@ -23,20 +23,21 @@ database and the development secrets that the dev container otherwise supplies.
 - Node.js 24 LTS (which includes npm) - to build the documentation site and run the
   Markdown and YAML linters. The linters themselves are npm packages that the `just`
   recipes install for you (`npm ci`), so there is nothing extra to install
-- [actionlint](https://github.com/rhysd/actionlint) 1.7.12 or later - to lint the GitHub
-  Actions workflows; required by `just lint` and `just verify`
-- [ShellCheck](https://www.shellcheck.net/) 0.9.0 or later - to lint the shell scripts;
-  required by `just lint` and `just verify`
-- [Terraform](https://developer.hashicorp.com/terraform/install) 1.15.8 - to check Terraform
-  formatting; required by `just lint` and `just verify`. Use a release from before
-  5 December 2026, in line with DfE guidance, and the same version as CI
-- Optionally, the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with
-  Bicep, for `just validate-infrastructure` (no `az login` needed; Bicep is downloaded on
-  first use, or run `az bicep install`)
 - A SQL Server instance with a `Funding` database (see [Database](#database))
-- Optionally, [sqlcmd](https://github.com/microsoft/go-sqlcmd) for `just db-shell`
 - Access to configure your instance against DfE sign-in; or alternatively a mock OIDC
   service as provided in the devcontainer.
+- The following tools are optional for running the apps, but required for the indicated tasks:
+  - [actionlint](https://github.com/rhysd/actionlint) 1.7.12 or later - to lint the GitHub
+    Actions workflows; required by `just lint` and `just verify`
+  - [ShellCheck](https://www.shellcheck.net/) 0.9.0 or later - to lint the shell scripts;
+    required by `just lint` and `just verify`
+  - [Terraform](https://developer.hashicorp.com/terraform/install) 1.15.8 - to check Terraform
+    formatting; required by `just lint` and `just verify`. Use a release from before
+    5 December 2026, in line with DfE guidance, and the same version as CI
+  - The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) with
+    Bicep, for `just validate-infrastructure` (no `az login` needed; Bicep is downloaded on
+    first use, or run `az bicep install`)
+  - [sqlcmd](https://github.com/microsoft/go-sqlcmd) for `just db-shell`
 
 .NET tools such as `dotnet ef` are restored from `dotnet-tools.json` automatically by the
 `just migrations` recipes, and `dotnet format` is part of the .NET SDK.
@@ -50,13 +51,18 @@ Install using [WinGet](https://learn.microsoft.com/windows/package-manager/winge
 winget install --id Microsoft.DotNet.SDK.10 --exact --version 10.0.403
 winget install --id Casey.Just --exact --version 1.59.0
 winget install --id OpenJS.NodeJS.LTS --exact --version 24.22.1
+```
+
+Install the optional tools for linting, infrastructure checks and database access as needed:
+
+```powershell
 winget install --id rhysd.actionlint
 winget install --id koalaman.shellcheck
 winget install --id Hashicorp.Terraform --exact --version 1.15.8
 winget install --id Microsoft.Sqlcmd
 ```
 
-Alternatively, use the [.NET SDK installer](https://dotnet.microsoft.com/download/dotnet/10.0),
+For the mandatory prerequisites, alternatively use the [.NET SDK installer](https://dotnet.microsoft.com/download/dotnet/10.0),
 [just installation instructions](https://just.systems/man/en/packages.html), and
 [Node.js installer](https://nodejs.org/en/download).
 
@@ -76,16 +82,17 @@ Linux installation steps depend on your distribution:
 - Install **Node.js 24 LTS** using the Linux instructions on the
   [Node.js download page](https://nodejs.org/en/download). Include npm if your
   distribution packages it separately.
-- Install **ShellCheck** with your package manager (for example `apt install shellcheck`)
-  or from the [releases page](https://github.com/koalaman/shellcheck/releases).
-- Install **Terraform 1.15.8** from the [Terraform releases page](https://releases.hashicorp.com/terraform/1.15.8/),
-  and optionally the Azure CLI using the
-  [Microsoft instructions](https://learn.microsoft.com/cli/azure/install-azure-cli-linux).
-- Install **actionlint** and, optionally, **sqlcmd** by downloading the Linux release
-  archive from the [actionlint](https://github.com/rhysd/actionlint/releases) and
-  [go-sqlcmd](https://github.com/microsoft/go-sqlcmd/releases) releases pages, and placing
-  the executables on your PATH. Homebrew on Linux also provides them
-  (`brew install actionlint sqlcmd shellcheck`).
+- Optional dependencies
+  - Install **ShellCheck** with your package manager (for example `apt install shellcheck`)
+    or from the [releases page](https://github.com/koalaman/shellcheck/releases).
+  - Install **Terraform 1.15.8** from the [Terraform releases page](https://releases.hashicorp.com/terraform/1.15.8/),
+    and optionally the Azure CLI using the
+    [Microsoft instructions](https://learn.microsoft.com/cli/azure/install-azure-cli-linux).
+  - Install **actionlint** and, optionally, **sqlcmd** by downloading the Linux release
+    archive from the [actionlint](https://github.com/rhysd/actionlint/releases) and
+    [go-sqlcmd](https://github.com/microsoft/go-sqlcmd/releases) releases pages, and placing
+    the executables on your PATH. Homebrew on Linux also provides them
+    (`brew install actionlint sqlcmd shellcheck`).
 
 Open a new terminal after installation.
 
@@ -104,17 +111,20 @@ Open a new terminal after installation.
   PATH, following the [pre-built binary instructions](https://just.systems/man/en/pre-built-binaries.html).
 - Install **Node.js 24.22.1**, including npm, using the
   [macOS installer](https://nodejs.org/dist/v24.22.1/node-v24.22.1.pkg).
-- Install **actionlint** and, optionally, **sqlcmd** with Homebrew:
-  `brew install actionlint sqlcmd shellcheck`.
-- Install **Terraform 1.15.8** from the [Terraform releases page](https://releases.hashicorp.com/terraform/1.15.8/)
-  (the Homebrew formula is no longer updated), and optionally the Azure CLI with
-  `brew install azure-cli`.
+- Optional dependencies
+  - Install **actionlint** and, optionally, **sqlcmd** with Homebrew:
+    `brew install actionlint sqlcmd shellcheck`.
+  - Install **Terraform 1.15.8** from the [Terraform releases page](https://releases.hashicorp.com/terraform/1.15.8/)
+    (the Homebrew formula is no longer updated), and optionally the Azure CLI with
+    `brew install azure-cli`.
 
 Open a new terminal after installation.
 
 </details>
 
-Check that all tools are available in the terminal you will use for development:
+Check the installed tools in the terminal you will use for development. `just doctor`
+also checks actionlint, ShellCheck and Terraform, and reports failures if you have
+chosen not to install them:
 
 ```shell
 just --version
@@ -172,7 +182,8 @@ Before pushing, run:
 just verify
 ```
 
-This lints Markdown, YAML, workflows and .NET formatting, then restores, builds and
+This requires actionlint, ShellCheck and Terraform, even if you are not changing workflows
+or infrastructure. It lints Markdown, YAML, workflows, shell scripts, Terraform and .NET formatting, then restores, builds and
 tests the app in Debug (unit and integration tests, with coverage collected into
 `coverage/`). Run `just --list` to see all recipes, which are grouped as `setup`,
 `dev` and `ci`. The `ci` recipes are the building blocks the pipeline runs, such as
@@ -194,6 +205,39 @@ just run
 
 `just run` defaults to the web app; `just run Web` is equivalent. Both use the
 HTTPS launch profiles. Open <https://localhost:7191> once both apps are running.
+
+### Setting up the E2E tests
+
+The E2E suite uses Chromium and expects the local web app, API and mock identity provider
+to be running. Playwright supports Windows, macOS and Linux.
+
+The devcontainer installs Chromium and its required system dependencies automatically
+during creation, alongside applying the database migrations. It also starts SQL Server
+and the mock identity provider. No separate browser installation step is needed. It also
+imports the development and mock identity provider certificates into the NSS store that
+Chromium uses on Linux, because Chromium ignores the .NET development certificate trust.
+
+Outside the devcontainer, install [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+so that `pwsh` is available, then run:
+
+```shell
+just restore
+just build-app
+pwsh -File artifacts/bin/Dfe.ManageEntitlementFunding.Tests.E2e/debug/playwright.ps1 install --with-deps chromium
+```
+
+This builds the E2E project and installs the matching Chromium version. On Linux it also
+installs required system packages, which may prompt for administrator privileges.
+Repeat these commands after updating Playwright to install the matching browser version.
+
+In separate terminals, start the API and web app as described above, then run the suite
+from the repository root:
+
+```shell
+just test-e2e
+```
+
+The tests target `https://localhost:7191` by default.
 
 ### Troubleshooting
 
